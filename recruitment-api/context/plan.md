@@ -28,14 +28,16 @@
 | 7. Przeglądanie | `GET /candidates` | FR-3, AC-14, AC-15, NFR-1 |
 | 8. Docker | Całość jednym poleceniem | NFR-4, AC-17 |
 | 9. Zamknięcie | README, porządki, odbiór | AC-17, AC-18 |
+| 10. Rozszerzenia | Limit żądań, `HealthModule` | – |
 
 Etap 7 zależy tylko od etapu 4, więc w razie potrzeby można go wykonać przed etapami 5 i 6.
 
 ## Do potwierdzenia
 
 - [x] Przed etapem 2: reguły walidacji **[Z]** z sekcji 4 `prd.md`. Ich późniejsza zmiana oznacza poprawki w etapach 2 i 4.
-- [ ] Przed etapem 5: pozostałe założenia **[Z]** (limit czasu, odstępy ponowień, stronicowanie, Swagger).
+- [x] Przed etapem 5: pozostałe założenia **[Z]** (limit czasu, odstępy ponowień, stronicowanie, Swagger).
 - [ ] Przed etapem 9: usunięcie `new-recruitment-api/`.
+- [ ] Przed etapem 10: wartości limitu żądań.
 
 ## Etap 0. Przygotowanie środowiska
 
@@ -124,12 +126,12 @@ Stan synchronizacji jest w osobnej tabeli, aby po wyłączeniu Legacy API dało 
 
 ## Etap 5. Wysyłka do Legacy API
 
-- [ ] Utworzyć osobny moduł integracji. Moduł kandydatów zna tylko jego interfejs.
-- [ ] Napisać klienta HTTP z limitem czasu 3 s i interpretacją wyników z FR-2.3.
-- [ ] Wykonywać jedną próbę po zatwierdzeniu transakcji, nigdy w jej trakcie.
-- [ ] Przed próbą rezerwować kandydata w bazie na czas dłuższy niż limit żądania, aby zadanie w tle nie wysłało go równolegle (FR-2.7).
-- [ ] Przygotować w testach sterowaną atrapę Legacy API jako serwer HTTP.
-- [ ] Napisać testy AC-6, AC-7 i AC-9, uzupełnić AC-2 oraz sprawdzić `pending` po `504` i przekroczeniu czasu.
+- [x] Utworzyć osobny moduł integracji. Moduł kandydatów zna tylko jego interfejs.
+- [x] Napisać klienta HTTP z limitem czasu 3 s i interpretacją wyników z FR-2.3.
+- [x] Wykonywać jedną próbę po zatwierdzeniu transakcji, nigdy w jej trakcie.
+- [x] Przed próbą rezerwować kandydata w bazie na czas dłuższy niż limit żądania, aby zadanie w tle nie wysłało go równolegle (FR-2.7).
+- [x] Przygotować w testach sterowaną atrapę Legacy API jako serwer HTTP.
+- [x] Napisać testy AC-6, AC-7 i AC-9, uzupełnić AC-2 oraz sprawdzić `pending` po `504` i przekroczeniu czasu.
 
 **Gotowe, gdy:** żaden wynik z Legacy API nie zmienia kodu odpowiedzi `201`.
 
@@ -174,6 +176,15 @@ Stan synchronizacji jest w osobnej tabeli, aby po wyłączeniu Legacy API dało 
 - [ ] Potwierdzić przez `git diff` względem pierwszego commita brak zmian w `legacy-api/`.
 
 **Gotowe, gdy:** wszystkie kryteria akceptacji są spełnione, a repozytorium można udostępnić.
+
+## Etap 10. Rozszerzenia
+
+- [ ] `@nestjs/config`: używany od etapu 1. Ustawienia nowych elementów dodać do tej samej konfiguracji sprawdzanej przy starcie i do `.env.example`.
+- [ ] `@nestjs/throttler`: ograniczyć liczbę żądań do API, z odpowiedzią `429` w ujednoliconym formacie błędów i opisem w Swaggerze.
+- [ ] Utworzyć `HealthModule` z endpointem `GET /health`, dostępnym bez klucza, który sprawdza połączenie z bazą. Niedostępność Legacy API nie oznacza awarii.
+- [ ] Zaktualizować `prd.md`, `stack.md` i `README.md`.
+
+**Gotowe, gdy:** wszystkie dotychczasowe testy przechodzą, przekroczenie limitu daje `429`, a `/health` zgłasza błąd przy niedostępnej bazie.
 
 ## Największe ryzyka
 

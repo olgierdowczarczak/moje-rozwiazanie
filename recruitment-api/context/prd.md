@@ -291,4 +291,4 @@ Każde kryterium AC-1–AC-16 ma co najmniej jeden test automatyczny.
 
 ## 12. Do potwierdzenia
 
-Założenia oznaczone **[Z]**, zwłaszcza odstępy ponowień. Reguły z sekcji 4 i nazwy statusów zatwierdzono 2026-12-16.
+Założenia oznaczone **[Z]**, zwłaszcza odstępy ponowień. Reguły z sekcji 4 i nazwy statusów zatwierdzono 2026-12-16, a limit czasu, odstępy ponowień, harmonogram CRON, stronicowanie i publiczny Swagger przed etapem 5.

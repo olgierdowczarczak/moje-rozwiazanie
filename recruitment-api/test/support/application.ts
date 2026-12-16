@@ -20,10 +20,12 @@ export interface TestApplication {
 // Tests that run no query need no database: the first query opens the connection.
 export async function startTestApplication(
   databaseUrl = 'postgresql://user:secret@localhost:5432/recruitment',
+  // fetch refuses port 1, so no test reaches a real Legacy API.
+  legacyApiUrl = 'http://127.0.0.1:1',
 ): Promise<TestApplication> {
   vi.stubEnv('DATABASE_URL', databaseUrl);
   vi.stubEnv('API_KEY', API_KEY);
-  vi.stubEnv('LEGACY_API_URL', 'http://localhost:4040');
+  vi.stubEnv('LEGACY_API_URL', legacyApiUrl);
   vi.stubEnv('LEGACY_API_KEY', LEGACY_API_KEY);
   // The configuration is validated when the module is imported.
   const { AppModule } = await import('../../src/app.module.js');

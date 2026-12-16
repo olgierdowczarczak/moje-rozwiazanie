@@ -39,6 +39,30 @@ describe('logger options', () => {
     expect(lines()).not.toContain('jan@');
   });
 
+  it('keep a message given next to the error', () => {
+    // Arrange
+    const { logger, lines } = createLogger();
+
+    // Act
+    logger.error({ err: error, msg: 'Job was interrupted' });
+
+    // Assert
+    expect(lines().match(/"msg":"[^"]*"/g)).toEqual([
+      '"msg":"Job was interrupted"',
+    ]);
+  });
+
+  it('omit a message next to the error that repeats it', () => {
+    // Arrange
+    const { logger, lines } = createLogger();
+
+    // Act
+    logger.error({ err: error, msg: `Failed: ${error.message}` });
+
+    // Assert
+    expect(lines()).not.toContain('jan@');
+  });
+
   it('keep a text that does not repeat the error message', () => {
     // Arrange
     const { logger, lines } = createLogger();

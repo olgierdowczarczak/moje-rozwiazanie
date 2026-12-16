@@ -13,20 +13,23 @@ interface LoggedRequest {
   originalUrl?: string;
 }
 
-// pino copies the message of an error into msg unless another text is given.
+// pino copies the message of an error into msg unless another text is given. A
+// msg property next to the error is treated as that text.
 function withoutErrorMessage([first, text, ...rest]: unknown[]): unknown[] {
   const entry =
     first instanceof Error
       ? { err: first }
-      : (first as { err?: unknown } | null);
+      : (first as { err?: unknown; msg?: unknown } | null);
   const error = entry?.err;
   if (!(error instanceof Error)) {
     return [first, text, ...rest];
   }
+  const { msg, ...fields } = entry as { msg?: unknown };
+  const message = typeof text === 'string' ? text : msg;
   const repeatsMessage =
-    typeof text !== 'string' ||
-    (error.message !== '' && text.includes(error.message));
-  return [entry, repeatsMessage ? 'Error logged' : text, ...rest];
+    typeof message !== 'string' ||
+    (error.message !== '' && message.includes(error.message));
+  return [fields, repeatsMessage ? 'Error logged' : message, ...rest];
 }
 
 // Headers, query strings, bodies and error messages are never logged (NFR-2).

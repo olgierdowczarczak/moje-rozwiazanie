@@ -16,10 +16,10 @@ This directory is `recruitment-api/`, one project inside a larger Git repository
 
 ## Project state and documents
 
-The application is being built in stages. The environment, CI and the application skeleton with startup-validated configuration (`.env.example`), the database layer (Prisma schema, migrations, seed data, `database/`) and the common API elements (`common/`: API key guard, error format, validation pipe, logging; Swagger at `/docs`) and candidate creation (`candidates/`, `POST /candidates`) are in place; `GET /candidates` and Legacy API synchronisation do not exist yet, so most of the structure described below is the target. Check `context/plan.md` for the current stage.
+The application is being built in stages. The environment, CI and the application skeleton with startup-validated configuration (`.env.example`), the database layer (Prisma schema, migrations, seed data, `database/`), the common API elements (`common/`: API key guard, error format, validation pipe, logging; Swagger at `/docs`), candidate creation (`candidates/`, `POST /candidates`) and the first send attempt to the Legacy API (`legacy-sync/`) are in place; `GET /candidates` and the background jobs do not exist yet, so most of the structure described below is the target. Check `context/plan.md` for the current stage.
 
 - `context/task.md`: the recruitment task.
-- `context/prd.md`: requirements (FR, NFR), acceptance criteria (AC) and the API contract. Items marked **[Z]** are assumptions; only the validation rules of section 4 are confirmed.
+- `context/prd.md`: requirements (FR, NFR), acceptance criteria (AC) and the API contract. Items marked **[Z]** are assumptions; the validation rules of section 4, the 3 s timeout, the retry schedule, pagination limits and public Swagger are confirmed.
 - `context/stack.md`: chosen technologies, exact versions and the reasons for version constraints.
 - `context/plan.md`: stages in order, each with a "done when" condition and its own commit. Tick an item only after verifying it.
 
