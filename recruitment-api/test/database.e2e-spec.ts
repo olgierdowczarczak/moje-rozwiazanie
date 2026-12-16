@@ -34,6 +34,22 @@ describe('database', () => {
     await database?.stop();
   });
 
+  describe('server', () => {
+    it('runs on PostgreSQL 18', async () => {
+      // Arrange
+      const readVersion = () =>
+        database.client.$queryRaw<{ server_version: string }[]>`
+          SHOW server_version
+        `;
+
+      // Act
+      const [row] = await readVersion();
+
+      // Assert
+      expect(row.server_version).toMatch(/^18\./);
+    });
+  });
+
   describe('migrations', () => {
     it.each([
       { table: 'jobOffer', expected: 15 },

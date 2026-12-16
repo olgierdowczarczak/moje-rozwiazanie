@@ -26,7 +26,7 @@ Before judging a new file, read the existing files of the same kind. The code fo
 - file, class, method and variable naming,
 - ESM imports with the `.js` extension,
 - dependency injection, configuration access through `ConfigService` and error handling,
-- location and structure of tests (`src/**/*.spec.ts`, `test/**/*.int-spec.ts`),
+- location and structure of tests (`src/**/*.spec.ts`, `test/**/*.e2e-spec.ts`),
 - language, tone and amount of comments.
 
 Reuse existing code instead of adding a second solution to the same problem. A deliberate departure from a standard is reported to the user with the reason.

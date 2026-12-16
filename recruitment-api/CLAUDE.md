@@ -42,14 +42,14 @@ npm run lint                # ESLint with type-checked rules
 npx tsc                     # type check only, including tests
 npm test                    # unit and integration tests
 npm run test:unit           # src/**/*.spec.ts, no Docker
-npm run test:integration    # test/**/*.int-spec.ts, Testcontainers
+npm run test:integration    # test/**/*.e2e-spec.ts, Testcontainers
 ```
 
 A single file or a single test:
 
 ```bash
 npm run test:unit -- src/common/decorator-metadata.spec.ts
-npm run test:integration -- test/database-container.int-spec.ts -t "PostgreSQL 18"
+npm run test:integration -- test/database.e2e-spec.ts -t "PostgreSQL 18"
 ```
 
 ## Architecture
@@ -78,4 +78,4 @@ Logs must not contain API keys, emails, phone numbers, names or recruiter notes;
 
 ## Workflow
 
-Project skills in `.claude/skills/` are mandatory: `tests-keep-aaa-structure` for any test change, `tests-cover-edge-cases` before marking a plan item done, `commits-run-quality-checks`, `commits-review-security-and-structure` and `commits-follow-conventional-format` before every commit. A plan stage ends with `stages-verify-against-context` followed by `stages-publish-feature-branch` (branch `feat/{stageName}`, pull request to `development`). Commit messages carry no `Co-Authored-By` line and no mention of Claude.
+Project skills in `.claude/skills/` are mandatory: `tests-keep-aaa-structure` and `tests-organise-files-by-area` for any test change, `tests-cover-edge-cases` before marking a plan item done, `commits-run-quality-checks`, `commits-review-security-and-structure` and `commits-follow-conventional-format` before every commit. A plan stage ends with `stages-verify-against-context` followed by `stages-publish-feature-branch` (branch `feat/{stageName}`, pull request to `development`). Commit messages carry no `Co-Authored-By` line and no mention of Claude.

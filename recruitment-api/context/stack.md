@@ -64,7 +64,7 @@ Opcja `noOverlap` zapobiega nakładaniu się przebiegów w jednej instancji. Prz
 - Testy integracyjne wywołują API przez Supertest na PostgreSQL z Testcontainers.
 - Legacy API zastępuje mały serwer HTTP uruchamiany w teście, dzięki czemu sprawdzane są też nagłówki i limit czasu.
 - Zadania w tle są wywoływane w testach bezpośrednio, bez czekania na harmonogram.
-- Testy jednostkowe (`src/**/*.spec.ts`, `npm run test:unit`) nie wymagają Dockera. Testy integracyjne (`test/**/*.int-spec.ts`, `npm run test:integration`) go wymagają. `npm test` uruchamia oba zestawy.
+- Testy jednostkowe (`src/**/*.spec.ts`, `npm run test:unit`) nie wymagają Dockera. Testy integracyjne (`test/**/*.e2e-spec.ts`, `npm run test:integration`) go wymagają. `npm test` uruchamia oba zestawy.
 
 ## 6. Konteneryzacja
 
