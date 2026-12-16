@@ -104,10 +104,10 @@ Stan synchronizacji jest w osobnej tabeli, aby po wyłączeniu Legacy API dało 
 
 ## Etap 3. Elementy wspólne API
 
-- [ ] Dodać sprawdzanie `x-api-key` dla endpointów kandydatów; `/docs` pozostaje dostępne bez klucza.
-- [ ] Ujednolicić format błędów `400`, `401`, `409` i `500`, w tym dla niepoprawnego JSON-a.
-- [ ] Skonfigurować logi bez kluczy i danych osobowych (NFR-2).
-- [ ] Włączyć Swagger UI pod `/docs` z obsługą klucza.
+- [x] Dodać sprawdzanie `x-api-key` dla endpointów kandydatów; `/docs` pozostaje dostępne bez klucza.
+- [x] Ujednolicić format błędów `400`, `401`, `409` i `500`, w tym dla niepoprawnego JSON-a.
+- [x] Skonfigurować logi bez kluczy i danych osobowych (NFR-2).
+- [x] Włączyć Swagger UI pod `/docs` z obsługą klucza.
 
 **Gotowe, gdy:** `/docs` się otwiera, a test potwierdza, że logi żądania nie zawierają klucza ani treści kandydata.
 

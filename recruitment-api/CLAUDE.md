@@ -16,7 +16,7 @@ This directory is `recruitment-api/`, one project inside a larger Git repository
 
 ## Project state and documents
 
-The application is being built in stages. The environment, CI and the application skeleton with startup-validated configuration (`.env.example`) and the database layer (Prisma schema, migrations, seed data, `database/`) are in place; the candidate endpoints and Legacy API synchronisation do not exist yet, so most of the structure described below is the target. Check `context/plan.md` for the current stage.
+The application is being built in stages. The environment, CI and the application skeleton with startup-validated configuration (`.env.example`), the database layer (Prisma schema, migrations, seed data, `database/`) and the common API elements (`common/`: API key guard, error format, validation pipe, logging; Swagger at `/docs`) are in place; the candidate endpoints and Legacy API synchronisation do not exist yet, so most of the structure described below is the target. Check `context/plan.md` for the current stage.
 
 - `context/task.md`: the recruitment task.
 - `context/prd.md`: requirements (FR, NFR), acceptance criteria (AC) and the API contract. Items marked **[Z]** are assumptions; only the validation rules of section 4 are confirmed.
@@ -74,6 +74,8 @@ Logs must not contain API keys, emails, phone numbers, names or recruiter notes;
 - The `Candidate` email check constraint exists only in the migration SQL; the Prisma schema cannot express it.
 - Dependency versions are exact. All three Prisma packages stay on 7.10.1 and TypeScript stays below 6.1 (see `context/stack.md`).
 - Vitest compiles through `unplugin-swc` to emit decorator metadata, which NestJS dependency injection needs.
+- The API key guard, the exception filter and the validation pipe are global. Settings that need the application instance belong in `src/app.setup.ts`, which the tests share with `main.ts`.
+- Log only selected fields: never headers, query strings, bodies or error messages.
 - In integration tests the Legacy API is replaced by a controllable HTTP stub, and background jobs are invoked directly instead of waiting for the schedule.
 
 ## Workflow

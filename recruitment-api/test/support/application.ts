@@ -1,0 +1,55 @@
+import type { Server } from 'node:http';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { vi } from 'vitest';
+import { configureApp } from '../../src/app.setup.js';
+import { LOG_DESTINATION } from '../../src/common/logging.js';
+import { ProbeController } from './probe.controller.js';
+
+export const API_KEY = 'test-api-key';
+export const LEGACY_API_KEY = 'test-legacy-api-key';
+
+export interface TestApplication {
+  server: Server;
+  /** Everything logged since the last clearLogs call. */
+  logs(): string;
+  clearLogs(): void;
+  close(): Promise<void>;
+}
+
+// No database is needed: the connection is opened by the first query.
+export async function startTestApplication(): Promise<TestApplication> {
+  vi.stubEnv(
+    'DATABASE_URL',
+    'postgresql://user:secret@localhost:5432/recruitment',
+  );
+  vi.stubEnv('API_KEY', API_KEY);
+  vi.stubEnv('LEGACY_API_URL', 'http://localhost:4040');
+  vi.stubEnv('LEGACY_API_KEY', LEGACY_API_KEY);
+  // The configuration is validated when the module is imported.
+  const { AppModule } = await import('../../src/app.module.js');
+
+  let lines = '';
+  const module = await Test.createTestingModule({
+    imports: [AppModule],
+    controllers: [ProbeController],
+  })
+    .overrideProvider(LOG_DESTINATION)
+    .useValue({ write: (line: string) => (lines += line) })
+    .compile();
+  const app: INestApplication<Server> = module.createNestApplication({
+    bufferLogs: true,
+  });
+  configureApp(app);
+  await app.init();
+
+  return {
+    server: app.getHttpServer(),
+    logs: () => lines,
+    clearLogs: () => (lines = ''),
+    async close() {
+      await app.close();
+      vi.unstubAllEnvs();
+    },
+  };
+}
