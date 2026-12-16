@@ -19,11 +19,11 @@ This directory is `recruitment-api/`, one project inside a larger Git repository
 The application is being built in stages. The environment, CI and the application skeleton with startup-validated configuration (`.env.example`), the database layer (Prisma schema, migrations, seed data, `database/`), the common API elements (`common/`: API key guard, error format, validation pipe, logging; Swagger at `/docs`), candidate creation (`candidates/`, `POST /candidates`) and the synchronisation with the Legacy API (`legacy-sync/`: first attempt and both background jobs) are in place, and so is listing (`GET /candidates`), and so is Docker support (`Dockerfile`, root `docker-compose.yml`), and so are the request limit (`common/rate-limit.ts`) and `GET /health` (`health/`). Check `context/plan.md` for the current stage.
 
 - `context/task.md`: the recruitment task.
-- `context/prd.md`: requirements (FR, NFR), acceptance criteria (AC) and the API contract. Items marked **[Z]** are assumptions; the validation rules of section 4, the 3 s timeout, the retry schedule, pagination limits and public Swagger are confirmed.
+- `context/prd.md`: requirements (FR, NFR), acceptance criteria (AC) and the API contract. Items marked **[A]** are assumptions; the validation rules of section 4, the 3 s timeout, the retry schedule, pagination limits and public Swagger are confirmed.
 - `context/stack.md`: chosen technologies, exact versions and the reasons for version constraints.
 - `context/plan.md`: stages in order, each with a "done when" condition and its own commit. Tick an item only after verifying it.
 
-These documents are in Polish. Code, new documents and commit messages are in English.
+Documents, code and commit messages are in English.
 
 ## Commands
 
@@ -61,7 +61,7 @@ npm run test:integration -- test/database.e2e-spec.ts -t "PostgreSQL 18"
 
 ## Architecture
 
-NestJS 12 on Express, PostgreSQL 18 through Prisma with `@prisma/adapter-pg`. Two endpoints: `POST /candidates` and `GET /candidates`, protected by `x-api-key`; `GET /health` and Swagger UI at `/docs` need no key. Each client address may send `RATE_LIMIT_PER_MINUTE` requests (default 100); `/health` and Swagger UI are not limited.
+NestJS 12 on Express, PostgreSQL 18 through Prisma with `@prisma/adapter-pg`. Two candidate endpoints: `POST /candidates` and `GET /candidates`, protected by `x-api-key`; `GET /health` and Swagger UI at `/docs` need no key. Each client address may send `RATE_LIMIT_PER_MINUTE` requests (default 100); `/health` and Swagger UI are not limited.
 
 Modules in `src/`: `candidates/`, `legacy-sync/`, `common/` (API key, errors, logging), `config/`, `database/`, `health/`.
 

@@ -1,95 +1,99 @@
-# Stack technologiczny: recruitment-api
+# Technology stack: recruitment-api
 
-- **Data:** 2026-12-16
-- **Źródła:** `context/prd.md`, `context/task.md`
-- **Dotyczy:** `recruitment-api/`. Kod startowy znajduje się w `new-recruitment-api/`. Katalog `legacy-api/` pozostaje bez zmian.
+- **Date:** 2026-12-16
+- **Sources:** `context/prd.md`, `context/task.md`
+- **Applies to:** `recruitment-api/`. The starter code is in `new-recruitment-api/`. The `legacy-api/` directory stays unchanged.
 
-## 1. Podsumowanie
+## 1. Summary
 
-| Obszar | Wybór | Wersja |
+| Area | Choice | Version |
 |---|---|---|
-| Środowisko | Node.js (LTS) | 26 |
-| Język | TypeScript, moduły ESM | 6.0.3 |
-| Framework | NestJS na Express 5 | 12.7.2 |
-| Baza danych | PostgreSQL | 18 |
-| Dostęp do bazy i migracje | Prisma z `@prisma/adapter-pg` | 7.10.1 |
-| Walidacja | `class-validator`, `class-transformer` | 0.15.1, 0.5.1 |
-| Dokumentacja API | `@nestjs/swagger` | 12.1.3 |
-| Konfiguracja | `@nestjs/config` | 12.1.1 |
-| Zadania w tle | `node-cron` i stan w PostgreSQL | 4.6.0 |
-| Klient Legacy API | `fetch` wbudowany w Node.js | – |
-| Logi | `nestjs-pino` | 5.3.2 |
-| Testy | Vitest i Supertest | 5.1.2, 7.3.2 |
-| Baza w testach | `@testcontainers/postgresql` | 12.2.3 |
-| Uruchamianie | Docker, Docker Compose | – |
-| Formatowanie | `prettier` | 3.10.3 |
-| Analiza statyczna | `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-config-prettier` | 10.17.0, 10.0.1, 8.76.0, 10.2.0 |
+| Runtime | Node.js (LTS) | 26 |
+| Language | TypeScript, ESM modules | 6.0.3 |
+| Framework | NestJS on Express 5 | 12.7.2 |
+| Database | PostgreSQL | 18 |
+| Database access and migrations | Prisma with `@prisma/adapter-pg` | 7.10.1 |
+| Validation | `class-validator`, `class-transformer` | 0.15.1, 0.5.1 |
+| API documentation | `@nestjs/swagger` | 12.1.3 |
+| Configuration | `@nestjs/config` | 12.1.1 |
+| Request limit | `@nestjs/throttler` | 6.8.0 |
+| Application health | Own `HealthModule` (`GET /health`) | – |
+| Background jobs | `node-cron` and state in PostgreSQL | 4.6.0 |
+| Legacy API client | `fetch` built into Node.js | – |
+| Logs | `nestjs-pino` | 5.3.2 |
+| Tests | Vitest and Supertest | 5.1.2, 7.3.2 |
+| Database in tests | `@testcontainers/postgresql` | 12.2.3 |
+| Running | Docker, Docker Compose | – |
+| Formatting | `prettier` | 3.10.3 |
+| Static analysis | `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-config-prettier` | 10.17.0, 10.0.1, 8.76.0, 10.2.0 |
 
-### Nazwy
+### Names
 
-| Miejsce | Nazwa |
+| Place | Name |
 |---|---|
-| Katalog, `package.json`, usługa i kontener w Docker Compose | `recruitment-api` |
-| Baza danych | `recruitment` |
-| Tytuł w Swaggerze | Recruitment API |
+| Directory, `package.json`, service and container in Docker Compose | `recruitment-api` |
+| Database | `recruitment` |
+| Title in Swagger | Recruitment API |
 
-## 2. Uzasadnienie
+## 2. Rationale
 
-- **NestJS** zastępuje szkielet Express z kodu startowego. Daje moduły, wstrzykiwanie zależności i integrację ze Swaggerem. Koszt to większy narzut przy dwóch endpointach.
-- **Prisma** daje typowany dostęp do danych i migracje w plikach SQL. Trzy istniejące migracje zostaną przeniesione ze składni SQLite razem z danymi startowymi.
-- **`node-cron` i tabela** nie wymagają dodatkowej infrastruktury, np. Redisa. Stan prób w bazie przetrwa restart.
-- **`class-validator`** współpracuje z NestJS i Swaggerem. `nestjs-zod` nie deklaruje zgodności z NestJS 12.
-- **Vitest** zastępuje Jest z kodu startowego.
-- **Prettier i ESLint** zapewniają jednolity format i analizę statyczną przed każdym commitem. `eslint-config-prettier` wyłącza reguły ESLinta kolidujące z formatterem.
+- **NestJS** replaces the Express skeleton of the starter code. It provides modules, dependency injection and Swagger integration. The cost is more overhead for such a small API.
+- **Prisma** provides typed data access and migrations in SQL files. The three existing migrations will be ported from SQLite syntax together with the initial data.
+- **`node-cron` and a table** need no additional infrastructure, such as Redis. The state of attempts in the database survives a restart.
+- **`@nestjs/throttler`** provides the request limit as a global guard. In-memory counters are enough for one instance; several would need a shared store.
+- **`HealthModule`** runs one database query with a limit of 2 s. With one checked resource, `@nestjs/terminus` is not needed.
+- **`class-validator`** works with NestJS and Swagger. `nestjs-zod` does not declare compatibility with NestJS 12.
+- **Vitest** replaces Jest from the starter code.
+- **Prettier and ESLint** ensure a uniform format and static analysis before every commit. `eslint-config-prettier` disables ESLint rules that conflict with the formatter.
 
-## 3. Ograniczenia wersji
+## 3. Version constraints
 
-| Pakiet | Zasada | Powód |
+| Package | Rule | Reason |
 |---|---|---|
-| `typescript` | Poniżej 6.1 | `@nestjs/swagger` wymaga wersji 5.5+ lub 6, a `typescript-eslint` wersji poniżej 6.1 |
-| `prisma`, `@prisma/client`, `@prisma/adapter-pg` | Ta sama, przypięta wersja 7.10.1 | Tag `latest` pakietu `prisma` wskazuje na wydanie kandydujące 8.0.0-rc |
-| `vitest` | Z wtyczką `unplugin-swc` | Wstrzykiwanie zależności w NestJS potrzebuje metadanych dekoratorów |
+| `typescript` | Below 6.1 | `@nestjs/swagger` requires version 5.5+ or 6, and `typescript-eslint` a version below 6.1 |
+| `prisma`, `@prisma/client`, `@prisma/adapter-pg` | The same pinned version 7.10.1 | The `latest` tag of the `prisma` package points to the release candidate 8.0.0-rc |
+| `vitest` | With the `unplugin-swc` plugin | Dependency injection in NestJS needs decorator metadata |
 
-## 4. Zadania w tle
+## 4. Background jobs
 
-| Zadanie | Harmonogram | Działanie |
+| Job | Schedule | Action |
 |---|---|---|
-| Szybkie ponowienia | Co 15 s | Wysyła kandydatów `pending`, których termin próby minął |
-| Ponawianie nieudanych | `0 * * * *`, zmieniany w konfiguracji | Wysyła kandydatów `failed`, poza odrzuconymi trwale (FR-2.10) |
+| Fast retries | Every 15 s | Sends `pending` candidates whose attempt time has passed |
+| Retrying failed ones | `0 * * * *`, changed in configuration | Sends `failed` candidates, except permanently rejected ones (FR-2.10) |
 
-Opcja `noOverlap` zapobiega nakładaniu się przebiegów w jednej instancji. Przy kilku instancjach kandydat jest przed wysyłką rezerwowany w bazie na określony czas, aby nie został wysłany równolegle (FR-2.7).
+The `noOverlap` option prevents runs from overlapping within one instance. With several instances, a candidate is reserved in the database for a set time before sending, so that the candidate is not sent in parallel (FR-2.7).
 
-## 5. Testy
+## 5. Tests
 
-- Testy integracyjne wywołują API przez Supertest na PostgreSQL z Testcontainers.
-- Legacy API zastępuje mały serwer HTTP uruchamiany w teście, dzięki czemu sprawdzane są też nagłówki i limit czasu.
-- Zadania w tle są wywoływane w testach bezpośrednio, bez czekania na harmonogram.
-- Testy jednostkowe (`src/**/*.spec.ts`, `npm run test:unit`) nie wymagają Dockera. Testy integracyjne (`test/**/*.e2e-spec.ts`, `npm run test:integration`) go wymagają. `npm test` uruchamia oba zestawy.
+- Integration tests call the API through Supertest against PostgreSQL from Testcontainers.
+- The Legacy API is replaced by a small HTTP server started in the test, so headers and the time limit are checked too.
+- Background jobs are invoked directly in tests, without waiting for the schedule.
+- Unit tests (`src/**/*.spec.ts`, `npm run test:unit`) do not require Docker. Integration tests (`test/**/*.e2e-spec.ts`, `npm run test:integration`) require it. `npm test` runs both sets.
 
-## 6. Konteneryzacja
+## 6. Containerisation
 
-- Wieloetapowy `Dockerfile` nowego API na obrazie `node:26-alpine`.
-- `docker-compose.yml` uruchamia nowe API (3000), PostgreSQL (`postgres:18-alpine`, trwały wolumen) i Legacy API (4040).
-- Migracje wykonuje `prisma migrate deploy` przed startem aplikacji.
+- Multi-stage `Dockerfile` of the new API on the `node:26-alpine` image.
+- `docker-compose.yml` runs the new API (3000), PostgreSQL (`postgres:18-alpine`, persistent volume) and the Legacy API (4040).
+- Migrations are run by `prisma migrate deploy` before the application starts.
 
-## 7. Zmiany względem kodu startowego
+## 7. Changes compared with the starter code
 
-| Usuwane | Zastępowane przez |
+| Removed | Replaced by |
 |---|---|
-| `express` jako bezpośrednia zależność | NestJS (Express 5 pod spodem) |
+| `express` as a direct dependency | NestJS (Express 5 underneath) |
 | `sqlite`, `sqlite3` | PostgreSQL, Prisma |
 | `jest`, `ts-jest`, `@types/jest` | Vitest |
 | `ts-node-dev` | `@nestjs/cli` |
 
-## 8. Odrzucone alternatywy
+## 8. Rejected alternatives
 
-| Obszar | Alternatywy |
+| Area | Alternatives |
 |---|---|
-| Framework | Express 5 bez NestJS, Fastify |
-| Dostęp do bazy | Kysely, Drizzle, samo `pg` |
-| Zadania w tle | pg-boss, BullMQ z Redisem |
-| Testy | Jest z `ts-jest` |
+| Framework | Express 5 without NestJS, Fastify |
+| Database access | Kysely, Drizzle, plain `pg` |
+| Background jobs | pg-boss, BullMQ with Redis |
+| Tests | Jest with `ts-jest` |
 
-## 9. Co sprawdzono
+## 9. What was checked
 
-Minimalny prototyp poza repozytorium potwierdził, że NestJS, Prisma, PostgreSQL 18, walidacja, Swagger, `node-cron`, Vitest, Supertest i Testcontainers działają razem w podanych wersjach. Nie sprawdzono działania `nestjs-pino` i `@nestjs/config` ani budowania obrazu Docker. Dla Prettiera i ESLinta sprawdzono tylko wersje i deklarowaną zgodność pakietów w rejestrze npm.
+A minimal prototype outside the repository confirmed that NestJS, Prisma, PostgreSQL 18, validation, Swagger, `node-cron`, Vitest, Supertest and Testcontainers work together in the listed versions. The operation of `nestjs-pino` and `@nestjs/config` and building the Docker image were not checked. For Prettier and ESLint only the versions and the declared compatibility of the packages in the npm registry were checked. These elements were checked later in stages 0, 1, 3 and 8.
