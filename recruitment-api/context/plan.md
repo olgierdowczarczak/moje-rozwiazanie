@@ -8,7 +8,9 @@
 
 - Etapy wykonujemy po kolei. Następny zaczyna się, gdy spełniony jest warunek „Gotowe, gdy”.
 - Testy powstają w tym samym etapie co funkcja, której dotyczą.
-- Każdy etap to osobny commit.
+- Każdy etap to osobny commit na gałęzi `feat/{nazwaEtapu}` z pull requestem do `development`.
+- Przed zakończeniem etapu weryfikujemy go względem dokumentów z `context/` (skill `stages-verify-against-context`).
+- Przed każdym commitem sprawdzamy bezpieczeństwo i spójność struktury kodu (skill `commits-review-security-and-structure`).
 - `legacy-api/` pozostaje bez zmian przez cały czas (AC-18).
 
 ## Przegląd
@@ -31,7 +33,8 @@ Etap 7 zależy tylko od etapu 4, więc w razie potrzeby można go wykonać przed
 
 ## Do potwierdzenia
 
-- [ ] Przed etapem 2: założenia **[Z]** w `prd.md`, zwłaszcza reguły walidacji. Ich późniejsza zmiana oznacza poprawki w etapach 2 i 4.
+- [x] Przed etapem 2: reguły walidacji **[Z]** z sekcji 4 `prd.md`. Ich późniejsza zmiana oznacza poprawki w etapach 2 i 4.
+- [ ] Przed etapem 5: pozostałe założenia **[Z]** (limit czasu, odstępy ponowień, stronicowanie, Swagger).
 - [ ] Przed etapem 9: usunięcie `new-recruitment-api/`.
 
 ## Etap 0. Przygotowanie środowiska
@@ -88,12 +91,12 @@ Puste katalogi nie trafiają do Gita, więc pojawią się w repozytorium razem z
 
 ## Etap 2. Baza danych
 
-- [ ] Przenieść trzy migracje z `new-recruitment-api/migrations/` na PostgreSQL z zachowaniem 15 ofert i 5 rekruterów.
-- [ ] Dodać tabele:
+- [x] Przenieść trzy migracje z `new-recruitment-api/migrations/` na PostgreSQL z zachowaniem 15 ofert i 5 rekruterów.
+- [x] Dodać tabele:
   - **`Candidate`**: dane kandydata, unikalny e-mail, indeks po `createdAt` i `id`
   - **`CandidateJobOffer`**: powiązanie kandydata z ofertą, unikalna para, indeks po ofercie
   - **`LegacySync`**: jeden wiersz na kandydata ze stanem, liczbą prób, ostatnim błędem, informacją o trwałym odrzuceniu, terminem następnej próby i terminem wygaśnięcia rezerwacji
-- [ ] Przygotować wspólną obsługę bazy w testach: kontener Testcontainers, migracje i czyszczenie danych między testami.
+- [x] Przygotować wspólną obsługę bazy w testach: kontener Testcontainers, migracje i czyszczenie danych między testami.
 
 Stan synchronizacji jest w osobnej tabeli, aby po wyłączeniu Legacy API dało się go usunąć bez zmian w danych kandydata (NFR-6).
 
@@ -154,6 +157,7 @@ Stan synchronizacji jest w osobnej tabeli, aby po wyłączeniu Legacy API dało 
 ## Etap 8. Docker
 
 - [ ] Napisać wieloetapowy `Dockerfile` i `.dockerignore`. Obraz końcowy musi zawierać narzędzie Prisma do uruchamiania migracji.
+- [ ] Uruchamiać `prisma migrate deploy` przed startem aplikacji (NFR-3).
 - [ ] Rozszerzyć główny `docker-compose.yml` o `recruitment-api` i PostgreSQL ze sprawdzaniem gotowości. Konfiguracja Legacy API zostaje bez zmian.
 - [ ] Podłączyć trwały wolumen. Obraz PostgreSQL 18 wymaga ścieżki `/var/lib/postgresql`, innej niż w starszych wersjach.
 - [ ] Umieścić `.env.example` obok `docker-compose.yml`, aby kroki z AC-17 działały z katalogu głównego.

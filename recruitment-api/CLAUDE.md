@@ -16,10 +16,10 @@ This directory is `recruitment-api/`, one project inside a larger Git repository
 
 ## Project state and documents
 
-The application is being built in stages. The environment, CI and the application skeleton with startup-validated configuration (`.env.example`) are in place; candidates, database and Legacy API synchronisation do not exist yet, so most of the structure described below is the target. Check `context/plan.md` for the current stage.
+The application is being built in stages. The environment, CI and the application skeleton with startup-validated configuration (`.env.example`) and the database layer (Prisma schema, migrations, seed data, `database/`) are in place; the candidate endpoints and Legacy API synchronisation do not exist yet, so most of the structure described below is the target. Check `context/plan.md` for the current stage.
 
 - `context/task.md`: the recruitment task.
-- `context/prd.md`: requirements (FR, NFR), acceptance criteria (AC) and the API contract. Items marked **[Z]** are unconfirmed assumptions.
+- `context/prd.md`: requirements (FR, NFR), acceptance criteria (AC) and the API contract. Items marked **[Z]** are assumptions; only the validation rules of section 4 are confirmed.
 - `context/stack.md`: chosen technologies, exact versions and the reasons for version constraints.
 - `context/plan.md`: stages in order, each with a "done when" condition and its own commit. Tick an item only after verifying it.
 
@@ -30,7 +30,9 @@ These documents are in Polish. Code, new documents and commit messages are in En
 Node.js 26 is required. Integration tests require a running Docker daemon.
 
 ```bash
-npm ci
+npm ci                      # also generates the Prisma client into src/generated/
+npx prisma migrate deploy   # apply migrations to DATABASE_URL
+npx prisma generate         # after a schema change
 npm run dev                 # watch mode, needs .env (copy .env.example)
 npm run build               # nest build into dist/
 npm start                   # run the built app
@@ -69,10 +71,11 @@ Logs must not contain API keys, emails, phone numbers, names or recruiter notes;
 ## Constraints that are easy to break
 
 - The project is ESM (`"type": "module"`, `module: nodenext`): relative imports need the `.js` extension.
+- The `Candidate` email check constraint exists only in the migration SQL; the Prisma schema cannot express it.
 - Dependency versions are exact. All three Prisma packages stay on 7.10.1 and TypeScript stays below 6.1 (see `context/stack.md`).
 - Vitest compiles through `unplugin-swc` to emit decorator metadata, which NestJS dependency injection needs.
 - In integration tests the Legacy API is replaced by a controllable HTTP stub, and background jobs are invoked directly instead of waiting for the schedule.
 
 ## Workflow
 
-Project skills in `.claude/skills/` are mandatory: `tests-keep-aaa-structure` for any test change, `tests-cover-edge-cases` before marking a plan item done, `commits-run-quality-checks` and `commits-follow-conventional-format` before every commit. Commit messages carry no `Co-Authored-By` line and no mention of Claude.
+Project skills in `.claude/skills/` are mandatory: `tests-keep-aaa-structure` for any test change, `tests-cover-edge-cases` before marking a plan item done, `commits-run-quality-checks`, `commits-review-security-and-structure` and `commits-follow-conventional-format` before every commit. A plan stage ends with `stages-verify-against-context` followed by `stages-publish-feature-branch` (branch `feat/{stageName}`, pull request to `development`). Commit messages carry no `Co-Authored-By` line and no mention of Claude.
