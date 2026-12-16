@@ -73,6 +73,24 @@ describe('application startup', () => {
     expect(response.status).toBe(404);
   });
 
+  it('serves the documentation from the built application', async () => {
+    // Arrange
+    const port = await findFreePort();
+    const { output } = startApplication({
+      ...validVariables,
+      PORT: String(port),
+    });
+    await expect
+      .poll(output, { timeout: 15_000 })
+      .toContain('Nest application successfully started');
+
+    // Act
+    const response = await fetch(`http://127.0.0.1:${port}/docs`);
+
+    // Assert
+    expect(response.status).toBe(200);
+  });
+
   it.each(Object.keys(validVariables))(
     'exits with an error naming %s when it is missing',
     async (name) => {
