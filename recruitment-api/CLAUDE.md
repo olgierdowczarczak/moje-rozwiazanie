@@ -16,7 +16,7 @@ This directory is `recruitment-api/`, one project inside a larger Git repository
 
 ## Project state and documents
 
-The application is being built in stages. The environment, CI and the application skeleton with startup-validated configuration (`.env.example`), the database layer (Prisma schema, migrations, seed data, `database/`), the common API elements (`common/`: API key guard, error format, validation pipe, logging; Swagger at `/docs`), candidate creation (`candidates/`, `POST /candidates`) and the synchronisation with the Legacy API (`legacy-sync/`: first attempt and both background jobs) are in place, and so is listing (`GET /candidates`), and so is Docker support (`Dockerfile`, root `docker-compose.yml`). Check `context/plan.md` for the current stage.
+The application is being built in stages. The environment, CI and the application skeleton with startup-validated configuration (`.env.example`), the database layer (Prisma schema, migrations, seed data, `database/`), the common API elements (`common/`: API key guard, error format, validation pipe, logging; Swagger at `/docs`), candidate creation (`candidates/`, `POST /candidates`) and the synchronisation with the Legacy API (`legacy-sync/`: first attempt and both background jobs) are in place, and so is listing (`GET /candidates`), and so is Docker support (`Dockerfile`, root `docker-compose.yml`), and so are the request limit (`common/rate-limit.ts`) and `GET /health` (`health/`). Check `context/plan.md` for the current stage.
 
 - `context/task.md`: the recruitment task.
 - `context/prd.md`: requirements (FR, NFR), acceptance criteria (AC) and the API contract. Items marked **[Z]** are assumptions; the validation rules of section 4, the 3 s timeout, the retry schedule, pagination limits and public Swagger are confirmed.
@@ -61,9 +61,9 @@ npm run test:integration -- test/database.e2e-spec.ts -t "PostgreSQL 18"
 
 ## Architecture
 
-NestJS 12 on Express, PostgreSQL 18 through Prisma with `@prisma/adapter-pg`. Two endpoints: `POST /candidates` and `GET /candidates`, protected by `x-api-key`; Swagger UI is at `/docs` without a key.
+NestJS 12 on Express, PostgreSQL 18 through Prisma with `@prisma/adapter-pg`. Two endpoints: `POST /candidates` and `GET /candidates`, protected by `x-api-key`; `GET /health` and Swagger UI at `/docs` need no key. Each client address may send `RATE_LIMIT_PER_MINUTE` requests (default 100); `/health` and Swagger UI are not limited.
 
-Modules in `src/`: `candidates/`, `legacy-sync/`, `common/` (API key, errors, logging), `config/`, `database/`.
+Modules in `src/`: `candidates/`, `legacy-sync/`, `common/` (API key, errors, logging), `config/`, `database/`, `health/`.
 
 The central design concern is keeping the Legacy API in step without depending on its availability:
 
@@ -81,7 +81,8 @@ Logs must not contain API keys, emails, phone numbers, names or recruiter notes;
 - The `Candidate` email check constraint exists only in the migration SQL; the Prisma schema cannot express it.
 - Dependency versions are exact. All three Prisma packages stay on 7.10.1 and TypeScript stays below 6.1 (see `context/stack.md`).
 - Vitest compiles through `unplugin-swc` to emit decorator metadata, which NestJS dependency injection needs.
-- The API key guard, the exception filter and the validation pipe are global. Settings that need the application instance belong in `src/app.setup.ts`, which the tests share with `main.ts`.
+- A test file has one application configuration: `AppModule` reads the environment once, and the logger keeps the first destination.
+- The request limit guard, the API key guard, the exception filter and the validation pipe are global. Settings that need the application instance belong in `src/app.setup.ts`, which the tests share with `main.ts`.
 - Log only selected fields: never headers, query strings, bodies or error messages.
 - In integration tests the Legacy API is replaced by a controllable HTTP stub, and background jobs are invoked directly instead of waiting for the schedule.
 

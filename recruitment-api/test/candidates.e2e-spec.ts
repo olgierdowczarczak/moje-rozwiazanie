@@ -531,7 +531,13 @@ describe('candidates', () => {
         'limit',
         'jobOfferId',
       ]);
-      expect(Object.keys(responses)).toEqual(['200', '400', '401', '500']);
+      expect(Object.keys(responses)).toEqual([
+        '200',
+        '400',
+        '401',
+        '429',
+        '500',
+      ]);
     });
   });
 
@@ -635,6 +641,7 @@ describe('candidates', () => {
         '409',
         '413',
         '415',
+        '429',
         '500',
       ]);
     });

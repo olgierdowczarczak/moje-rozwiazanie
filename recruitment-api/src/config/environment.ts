@@ -15,6 +15,9 @@ import { validate as isCronExpression } from 'node-cron';
 const API_KEY_PATTERN = /^[\x21-\x7E]+$/;
 
 const portMessage = { message: 'PORT must be an integer from 1 to 65535' };
+const rateLimitMessage = {
+  message: 'RATE_LIMIT_PER_MINUTE must be a positive integer',
+};
 
 function IsUrlWithProtocol(protocols: string[]): PropertyDecorator {
   return ValidateBy({
@@ -49,6 +52,11 @@ export class Environment {
   @Min(1, portMessage)
   @Max(65535, portMessage)
   PORT: number = 3000;
+
+  @Type(() => Number)
+  @IsInt(rateLimitMessage)
+  @Min(1, rateLimitMessage)
+  RATE_LIMIT_PER_MINUTE: number = 100;
 
   @IsUrlWithProtocol(['postgresql:', 'postgres:'])
   DATABASE_URL: string;

@@ -21,6 +21,7 @@ describe('validateEnvironment', () => {
     // Assert
     expect(environment).toMatchObject({
       PORT: 3000,
+      RATE_LIMIT_PER_MINUTE: 100,
       LEGACY_RETRY_FAILED_CRON: '0 * * * *',
     });
   });
@@ -92,6 +93,31 @@ describe('validateEnvironment', () => {
     // Assert
     expect(act).toThrow('PORT must be an integer from 1 to 65535');
   });
+
+  it('accepts RATE_LIMIT_PER_MINUTE as a number', () => {
+    // Arrange
+    const variables = { ...validVariables, RATE_LIMIT_PER_MINUTE: '1' };
+
+    // Act
+    const environment = validateEnvironment(variables);
+
+    // Assert
+    expect(environment.RATE_LIMIT_PER_MINUTE).toBe(1);
+  });
+
+  it.each(['0', '-1', '1.5', 'abc', ''])(
+    'rejects RATE_LIMIT_PER_MINUTE "%s"',
+    (limit) => {
+      // Arrange
+      const variables = { ...validVariables, RATE_LIMIT_PER_MINUTE: limit };
+
+      // Act
+      const act = () => validateEnvironment(variables);
+
+      // Assert
+      expect(act).toThrow('RATE_LIMIT_PER_MINUTE');
+    },
+  );
 
   it.each([
     ['DATABASE_URL', 'localhost:5432'],

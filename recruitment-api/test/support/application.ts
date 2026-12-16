@@ -9,6 +9,10 @@ import { ProbeController } from './probe.controller.js';
 export const API_KEY = 'test-api-key';
 export const LEGACY_API_KEY = 'test-legacy-api-key';
 
+// The logger keeps the destination of the first application of a test file, so
+// all applications of the file share one buffer.
+let lines = '';
+
 export interface TestApplication {
   server: Server;
   get<T>(type: Type<T>): T;
@@ -23,15 +27,17 @@ export async function startTestApplication(
   databaseUrl = 'postgresql://user:secret@localhost:5432/recruitment',
   // fetch refuses port 1, so no test reaches a real Legacy API.
   legacyApiUrl = 'http://127.0.0.1:1',
+  // High, so that only the rate limit tests reach it.
+  rateLimit = '100000',
 ): Promise<TestApplication> {
   vi.stubEnv('DATABASE_URL', databaseUrl);
   vi.stubEnv('API_KEY', API_KEY);
   vi.stubEnv('LEGACY_API_URL', legacyApiUrl);
   vi.stubEnv('LEGACY_API_KEY', LEGACY_API_KEY);
+  vi.stubEnv('RATE_LIMIT_PER_MINUTE', rateLimit);
   // The configuration is validated when the module is imported.
   const { AppModule } = await import('../../src/app.module.js');
 
-  let lines = '';
   const { LegacySyncScheduler } =
     await import('../../src/legacy-sync/legacy-sync.scheduler.js');
 

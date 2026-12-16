@@ -9,6 +9,7 @@ import {
   ApiOperation,
   ApiPayloadTooLargeResponse,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
   ApiUnsupportedMediaTypeResponse,
 } from '@nestjs/swagger';
@@ -23,6 +24,11 @@ import { CreateCandidateRequest } from './create-candidate.request.js';
 import { ListCandidatesQuery } from './list-candidates.query.js';
 
 @ApiTags('candidates')
+@ApiTooManyRequestsResponse({
+  type: ErrorResponse,
+  description: 'Request limit of the client address exceeded',
+  example: { message: 'Too many requests' },
+})
 @Controller('candidates')
 export class CandidatesController {
   constructor(private readonly candidates: CandidatesService) {}

@@ -1,14 +1,33 @@
 import { UnauthorizedException, type ExecutionContext } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Reflector } from '@nestjs/core';
 import { describe, expect, it } from 'vitest';
 import { ApiKeyGuard } from './api-key.guard.js';
+import { Public } from './public.decorator.js';
 
-const guard = new ApiKeyGuard(new ConfigService({ API_KEY: 'new-api-key' }));
+const guard = new ApiKeyGuard(
+  new ConfigService({ API_KEY: 'new-api-key' }),
+  new Reflector(),
+);
 
-function contextWith(headers: Record<string, string>): ExecutionContext {
+class ProtectedRoutes {
+  handle() {}
+}
+
+@Public()
+class PublicRoutes {
+  handle() {}
+}
+
+function contextWith(
+  headers: Record<string, string>,
+  controller: typeof ProtectedRoutes = ProtectedRoutes,
+): ExecutionContext {
   return {
+    getClass: () => controller,
+    getHandler: () => describe,
     switchToHttp: () => ({ getRequest: () => ({ headers }) }),
-  } as ExecutionContext;
+  } as unknown as ExecutionContext;
 }
 
 describe('ApiKeyGuard', () => {
@@ -38,6 +57,17 @@ describe('ApiKeyGuard', () => {
 
     // Assert
     expect(act).toThrow(UnauthorizedException);
+  });
+
+  it('accepts a public route without the header', () => {
+    // Arrange
+    const context = contextWith({}, PublicRoutes);
+
+    // Act
+    const allowed = guard.canActivate(context);
+
+    // Assert
+    expect(allowed).toBe(true);
   });
 
   it('rejects a request without the header', () => {

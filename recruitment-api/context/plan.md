@@ -27,8 +27,8 @@
 | 6. Zadania w tle | Szybkie ponowienia i CRON | FR-2.4–2.12, AC-8, AC-10–AC-13 |
 | 7. Przeglądanie | `GET /candidates` | FR-3, AC-14, AC-15, NFR-1 |
 | 8. Docker | Całość jednym poleceniem | NFR-4, AC-17 |
-| 9. Zamknięcie | README, porządki, odbiór | AC-17, AC-18 |
-| 10. Rozszerzenia | Limit żądań, `HealthModule` | – |
+| 9. Rozszerzenia | Limit żądań, `HealthModule` | – |
+| 10. Zamknięcie | Dokumentacja, porządki, odbiór | AC-17, AC-18 |
 
 Etap 7 zależy tylko od etapu 4, więc w razie potrzeby można go wykonać przed etapami 5 i 6.
 
@@ -36,8 +36,8 @@ Etap 7 zależy tylko od etapu 4, więc w razie potrzeby można go wykonać przed
 
 - [x] Przed etapem 2: reguły walidacji **[Z]** z sekcji 4 `prd.md`. Ich późniejsza zmiana oznacza poprawki w etapach 2 i 4.
 - [x] Przed etapem 5: pozostałe założenia **[Z]** (limit czasu, odstępy ponowień, stronicowanie, Swagger).
-- [ ] Przed etapem 9: usunięcie `new-recruitment-api/`.
-- [ ] Przed etapem 10: wartości limitu żądań.
+- [x] Przed etapem 9: wartości limitu żądań (100 na minutę z jednego adresu, bez `/health`).
+- [ ] Przed etapem 10: usunięcie `new-recruitment-api/`.
 
 ## Etap 0. Przygotowanie środowiska
 
@@ -167,8 +167,17 @@ Stan synchronizacji jest w osobnej tabeli, aby po wyłączeniu Legacy API dało 
 
 **Gotowe, gdy:** po `docker compose up` kandydat dodany przez `/docs` ma stan `synced`, od razu albo po szybkim ponowieniu.
 
-## Etap 9. Zamknięcie
+## Etap 9. Rozszerzenia
 
+- [x] `@nestjs/config`: używany od etapu 1. Ustawienia nowych elementów dodać do tej samej konfiguracji sprawdzanej przy starcie i do `.env.example`.
+- [x] `@nestjs/throttler`: ograniczyć liczbę żądań do API, z odpowiedzią `429` w ujednoliconym formacie błędów i opisem w Swaggerze.
+- [x] Utworzyć `HealthModule` z endpointem `GET /health`, dostępnym bez klucza, który sprawdza połączenie z bazą. Niedostępność Legacy API nie oznacza awarii.
+
+**Gotowe, gdy:** wszystkie dotychczasowe testy przechodzą, przekroczenie limitu daje `429`, a `/health` zgłasza błąd przy niedostępnej bazie.
+
+## Etap 10. Zamknięcie
+
+- [ ] Zaktualizować `prd.md` i `stack.md` o limit żądań i `HealthModule`.
 - [ ] Zaktualizować główny `README.md`: uruchomienie, testy, konfiguracja, działanie synchronizacji i najważniejsze decyzje.
 - [ ] Usunąć `new-recruitment-api/`, jeśli zostało to potwierdzone.
 - [ ] Przejść wszystkie kryteria AC-1–AC-18.
@@ -176,15 +185,6 @@ Stan synchronizacji jest w osobnej tabeli, aby po wyłączeniu Legacy API dało 
 - [ ] Potwierdzić przez `git diff` względem pierwszego commita brak zmian w `legacy-api/`.
 
 **Gotowe, gdy:** wszystkie kryteria akceptacji są spełnione, a repozytorium można udostępnić.
-
-## Etap 10. Rozszerzenia
-
-- [ ] `@nestjs/config`: używany od etapu 1. Ustawienia nowych elementów dodać do tej samej konfiguracji sprawdzanej przy starcie i do `.env.example`.
-- [ ] `@nestjs/throttler`: ograniczyć liczbę żądań do API, z odpowiedzią `429` w ujednoliconym formacie błędów i opisem w Swaggerze.
-- [ ] Utworzyć `HealthModule` z endpointem `GET /health`, dostępnym bez klucza, który sprawdza połączenie z bazą. Niedostępność Legacy API nie oznacza awarii.
-- [ ] Zaktualizować `prd.md`, `stack.md` i `README.md`.
-
-**Gotowe, gdy:** wszystkie dotychczasowe testy przechodzą, przekroczenie limitu daje `429`, a `/health` zgłasza błąd przy niedostępnej bazie.
 
 ## Największe ryzyka
 
