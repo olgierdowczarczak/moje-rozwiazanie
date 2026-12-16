@@ -16,7 +16,7 @@ This directory is `recruitment-api/`, one project inside a larger Git repository
 
 ## Project state and documents
 
-The application is being built in stages. The environment, CI and the application skeleton with startup-validated configuration (`.env.example`), the database layer (Prisma schema, migrations, seed data, `database/`) and the common API elements (`common/`: API key guard, error format, validation pipe, logging; Swagger at `/docs`) are in place; the candidate endpoints and Legacy API synchronisation do not exist yet, so most of the structure described below is the target. Check `context/plan.md` for the current stage.
+The application is being built in stages. The environment, CI and the application skeleton with startup-validated configuration (`.env.example`), the database layer (Prisma schema, migrations, seed data, `database/`) and the common API elements (`common/`: API key guard, error format, validation pipe, logging; Swagger at `/docs`) and candidate creation (`candidates/`, `POST /candidates`) are in place; `GET /candidates` and Legacy API synchronisation do not exist yet, so most of the structure described below is the target. Check `context/plan.md` for the current stage.
 
 - `context/task.md`: the recruitment task.
 - `context/prd.md`: requirements (FR, NFR), acceptance criteria (AC) and the API contract. Items marked **[Z]** are assumptions; only the validation rules of section 4 are confirmed.

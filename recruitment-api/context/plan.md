@@ -113,12 +113,12 @@ Stan synchronizacji jest w osobnej tabeli, aby po wyłączeniu Legacy API dało 
 
 ## Etap 4. Dodawanie kandydata
 
-- [ ] Dodać walidację pól z sekcji 4 PRD: usuwanie skrajnych spacji, e-mail małymi literami, data zgody według czasu Europe/Warsaw.
-- [ ] Sprawdzać istnienie wszystkich ofert i pomijać powtórzone identyfikatory.
-- [ ] Zapisywać kandydata, powiązania i wiersz `LegacySync` (`pending`) w jednej transakcji.
-- [ ] Zamieniać naruszenie unikalności e-maila w bazie na `409`.
-- [ ] Opisać endpoint w Swaggerze.
-- [ ] Napisać testy AC-1–AC-5 i AC-16. Część AC-2 o braku wywołania Legacy API dochodzi w etapie 5.
+- [x] Dodać walidację pól z sekcji 4 PRD: usuwanie skrajnych spacji, e-mail małymi literami, data zgody według czasu Europe/Warsaw.
+- [x] Sprawdzać istnienie wszystkich ofert i pomijać powtórzone identyfikatory.
+- [x] Zapisywać kandydata, powiązania i wiersz `LegacySync` (`pending`) w jednej transakcji.
+- [x] Zamieniać naruszenie unikalności e-maila w bazie na `409`.
+- [x] Opisać endpoint w Swaggerze.
+- [x] Napisać testy AC-1–AC-5 i AC-16. Część AC-2 o braku wywołania Legacy API dochodzi w etapie 5.
 
 **Gotowe, gdy:** testy przechodzą, a odpowiedź `201` jest zgodna z sekcją 6 PRD.
 

@@ -90,6 +90,22 @@ describe('security', () => {
     });
   });
 
+  describe('candidate endpoints', () => {
+    it.each([
+      { name: 'without a key', headers: {} },
+      { name: 'with a wrong key', headers: { 'x-api-key': 'wrong-key' } },
+    ])('rejects adding a candidate $name', async ({ headers }) => {
+      // Arrange
+      const call = request(application.server).post('/candidates').set(headers);
+
+      // Act
+      const response = await call.send(candidate);
+
+      // Assert
+      expect(response.status).toBe(401);
+    });
+  });
+
   describe('documentation', () => {
     it.each(['/docs', '/docs/swagger-ui-bundle.js', '/docs-json'])(
       'serves %s without a key',
