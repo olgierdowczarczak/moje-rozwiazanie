@@ -73,8 +73,8 @@ Puste katalogi nie trafiają do Gita, więc pojawią się w repozytorium razem z
 
 ## Etap 1. Szkielet aplikacji
 
-- [ ] Utworzyć główny moduł NestJS i punkt startowy `src/main.ts`.
-- [ ] Dodać konfigurację sprawdzaną przy starcie i plik `.env.example`:
+- [x] Utworzyć główny moduł NestJS i punkt startowy `src/main.ts`.
+- [x] Dodać konfigurację sprawdzaną przy starcie i plik `.env.example`:
 
 | Zmienna | Znaczenie |
 |---|---|

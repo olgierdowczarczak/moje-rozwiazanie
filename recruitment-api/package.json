@@ -12,7 +12,6 @@
     "dev": "nest start --watch",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "format:check": "prettier --check .",
     "lint": "eslint .",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
