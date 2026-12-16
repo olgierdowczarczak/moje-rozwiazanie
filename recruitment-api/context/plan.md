@@ -137,12 +137,12 @@ Stan synchronizacji jest w osobnej tabeli, aby po wyłączeniu Legacy API dało 
 
 ## Etap 6. Zadania w tle
 
-- [ ] Dodać zadanie szybkich ponowień co 15 s: odstępy od 30 s do 60 min, limit 10 prób.
-- [ ] Dodać zadanie CRON dla `failed`, które pomija kandydatów odrzuconych trwale i zapisuje w logach podsumowanie.
-- [ ] Użyć w obu zadaniach tej samej rezerwacji i obsługi wyniku co w etapie 5.
-- [ ] Wygasłe rezerwacje traktować jako wolne, aby przerwanie pracy aplikacji nie blokowało kandydata.
-- [ ] Zatrzymywać zadania przy zamykaniu aplikacji.
-- [ ] Napisać testy AC-8 i AC-10–AC-13 oraz test dwóch równoczesnych przebiegów, które wysyłają kandydata tylko raz. Zadania wywoływać bezpośrednio, a czas kontrolować w teście.
+- [x] Dodać zadanie szybkich ponowień co 15 s: odstępy od 30 s do 60 min, limit 10 prób.
+- [x] Dodać zadanie CRON dla `failed`, które pomija kandydatów odrzuconych trwale i zapisuje w logach podsumowanie.
+- [x] Użyć w obu zadaniach tej samej rezerwacji i obsługi wyniku co w etapie 5.
+- [x] Wygasłe rezerwacje traktować jako wolne, aby przerwanie pracy aplikacji nie blokowało kandydata.
+- [x] Zatrzymywać zadania przy zamykaniu aplikacji.
+- [x] Napisać testy AC-8 i AC-10–AC-13 oraz test dwóch równoczesnych przebiegów, które wysyłają kandydata tylko raz. Zadania wywoływać bezpośrednio, a czas kontrolować w teście.
 
 **Gotowe, gdy:** testy przechodzą bez czekania na harmonogram.
 

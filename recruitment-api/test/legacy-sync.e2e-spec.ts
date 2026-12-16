@@ -1,6 +1,17 @@
+import { setTimeout } from 'node:timers/promises';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type { PrismaService } from '../src/database/prisma.service.js';
+import type { Prisma } from '../src/generated/prisma/client.js';
 import type { LegacyApiClient } from '../src/legacy-sync/legacy-api.client.js';
 import { LegacySyncService } from '../src/legacy-sync/legacy-sync.service.js';
 import {
@@ -38,6 +49,21 @@ describe('legacy synchronisation', () => {
       .send(body);
 
   const syncRow = () => database.client.legacySync.findFirstOrThrow();
+
+  const storeCandidate = (
+    sync: Prisma.LegacySyncCreateWithoutCandidateInput = {},
+    email = 'jan.kowalski@example.com',
+  ) =>
+    database.client.candidate.create({
+      data: {
+        firstName: 'Jan',
+        lastName: 'Kowalski',
+        email,
+        phone: '123456789',
+        consentDate: new Date('2026-01-15'),
+        legacySync: { create: sync },
+      },
+    });
 
   beforeAll(async () => {
     database = await startTestDatabase();
@@ -280,6 +306,364 @@ describe('legacy synchronisation', () => {
 
       // Assert
       expect(calls()).toBe(1);
+    });
+  });
+
+  describe('fast retries', () => {
+    const retryPending = () =>
+      application.get(LegacySyncService).retryPending();
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it.each<{ behaviour: LegacyBehaviour }>([
+      { behaviour: 504 },
+      { behaviour: 'hang' },
+    ])(
+      'sends a candidate again after $behaviour and marks it synced',
+      async ({ behaviour }) => {
+        // Arrange
+        legacyApi.behaviour = behaviour;
+        await addCandidate();
+        legacyApi.behaviour = 201;
+        vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 31_000 });
+
+        // Act
+        await retryPending();
+
+        // Assert
+        expect(legacyApi.requests).toHaveLength(2);
+        expect(await syncRow()).toMatchObject({
+          status: 'synced',
+          attempts: 2,
+          lastError: null,
+          nextAttemptAt: null,
+          leaseExpiresAt: null,
+        });
+      },
+    );
+
+    it('waits until the next attempt is due', async () => {
+      // Arrange
+      await storeCandidate({
+        attempts: 1,
+        nextAttemptAt: new Date(Date.now() + 5_000),
+      });
+
+      // Act
+      await retryPending();
+
+      // Assert
+      expect(legacyApi.requests).toHaveLength(0);
+    });
+
+    it.each([
+      { attempts: 1, seconds: 60 },
+      { attempts: 2, seconds: 120 },
+      { attempts: 6, seconds: 1920 },
+      { attempts: 7, seconds: 3600 },
+      { attempts: 8, seconds: 3600 },
+    ])(
+      'waits $seconds s after $attempts earlier attempts and another error',
+      async ({ attempts, seconds }) => {
+        // Arrange
+        legacyApi.behaviour = 504;
+        await storeCandidate({ attempts });
+        vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 1_000 });
+
+        // Act
+        await retryPending();
+
+        // Assert
+        const row = await syncRow();
+        expect(row.nextAttemptAt!.getTime() - Date.now()).toBe(seconds * 1000);
+      },
+    );
+
+    it('marks the candidate failed after the tenth attempt', async () => {
+      // Arrange
+      legacyApi.behaviour = 504;
+      await storeCandidate({ attempts: 9 });
+
+      // Act
+      await retryPending();
+
+      // Assert
+      expect(await syncRow()).toMatchObject({
+        status: 'failed',
+        attempts: 10,
+        lastError: 'HTTP 504',
+        permanentlyRejected: false,
+        nextAttemptAt: null,
+      });
+      expect(application.logs()).toContain('Legacy synchronisation failed');
+    });
+
+    it('sends nothing more for a candidate that used all attempts', async () => {
+      // Arrange
+      legacyApi.behaviour = 504;
+      await storeCandidate({ attempts: 9 });
+      await retryPending();
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 86_400_000 });
+
+      // Act
+      await retryPending();
+
+      // Assert
+      expect(legacyApi.requests).toHaveLength(1);
+    });
+
+    it.each<{ behaviour: LegacyBehaviour; permanentlyRejected: boolean }>([
+      { behaviour: 400, permanentlyRejected: true },
+      { behaviour: 403, permanentlyRejected: false },
+    ])(
+      'stops fast retries after $behaviour',
+      async ({ behaviour, permanentlyRejected }) => {
+        // Arrange
+        legacyApi.behaviour = behaviour;
+        await storeCandidate({ attempts: 1 });
+
+        // Act
+        await retryPending();
+
+        // Assert
+        expect(await syncRow()).toMatchObject({
+          status: 'failed',
+          permanentlyRejected,
+          nextAttemptAt: null,
+        });
+      },
+    );
+
+    it('resumes a candidate left pending before a restart', async () => {
+      // Arrange
+      await storeCandidate({
+        leaseExpiresAt: new Date(Date.now() - 1_000),
+      });
+      const restarted = await startTestApplication(database.url, legacyApi.url);
+
+      // Act
+      await restarted.get(LegacySyncService).retryPending();
+
+      // Assert
+      await restarted.close();
+      expect(legacyApi.requests).toHaveLength(1);
+      expect(await syncRow()).toMatchObject({ status: 'synced' });
+    });
+
+    it('leaves a reserved candidate alone', async () => {
+      // Arrange
+      await storeCandidate({ leaseExpiresAt: new Date(Date.now() + 60_000) });
+
+      // Act
+      await retryPending();
+
+      // Assert
+      expect(legacyApi.requests).toHaveLength(0);
+    });
+
+    it('sends each candidate once when two runs overlap', async () => {
+      // Arrange
+      await storeCandidate({}, 'first@example.com');
+      await storeCandidate({}, 'second@example.com');
+
+      // Act
+      await Promise.all([retryPending(), retryPending()]);
+
+      // Assert
+      expect(legacyApi.requests).toHaveLength(2);
+    });
+
+    it('continues with the next candidate when a result cannot be saved', async () => {
+      // Arrange
+      await database.client.$executeRawUnsafe(
+        'ALTER TABLE "LegacySync" ADD CONSTRAINT reject_first CHECK ("candidate_id" <> 1 OR status <> \'synced\')',
+      );
+      await storeCandidate({}, 'first@example.com');
+      await storeCandidate({}, 'second@example.com');
+
+      // Act
+      await retryPending();
+
+      // Assert
+      await database.client.$executeRawUnsafe(
+        'ALTER TABLE "LegacySync" DROP CONSTRAINT reject_first',
+      );
+      expect(legacyApi.requests).toHaveLength(2);
+      expect(
+        await database.client.legacySync.findMany({
+          orderBy: { candidateId: 'asc' },
+          select: { status: true, attempts: true },
+        }),
+      ).toEqual([
+        { status: 'pending', attempts: 0 },
+        { status: 'synced', attempts: 1 },
+      ]);
+      expect(application.logs()).toContain(
+        'Legacy synchronisation was interrupted',
+      );
+      expect(application.logs()).not.toContain('first@example.com');
+    });
+
+    it('finishes the current candidate and no other when the application stops', async () => {
+      // Arrange
+      await storeCandidate({}, 'first@example.com');
+      await storeCandidate({}, 'second@example.com');
+      const stopped = await startTestApplication(database.url, legacyApi.url);
+      let syncedWhenClosed: Promise<number> | undefined;
+      legacyApi.onRequest = async () => {
+        syncedWhenClosed = stopped.close().then(() =>
+          database.client.legacySync.count({
+            where: { status: 'synced', leaseExpiresAt: null },
+          }),
+        );
+        await setTimeout(200);
+      };
+
+      // Act
+      await stopped.get(LegacySyncService).retryPending();
+
+      // Assert
+      expect(await syncedWhenClosed).toBe(1);
+      expect(legacyApi.requests).toHaveLength(1);
+    });
+  });
+
+  describe('shutdown', () => {
+    it('saves the result of a first attempt before closing', async () => {
+      // Arrange
+      const candidate = await storeCandidate();
+      const stopped = await startTestApplication(database.url, legacyApi.url);
+      let syncedWhenClosed: Promise<number> | undefined;
+      legacyApi.onRequest = async () => {
+        syncedWhenClosed = stopped
+          .close()
+          .then(() =>
+            database.client.legacySync.count({ where: { status: 'synced' } }),
+          );
+        await setTimeout(200);
+      };
+
+      // Act
+      await stopped.get(LegacySyncService).synchronize(candidate);
+
+      // Assert
+      expect(await syncedWhenClosed).toBe(1);
+    });
+  });
+
+  describe('retry of failed candidates', () => {
+    const retryFailed = () => application.get(LegacySyncService).retryFailed();
+
+    const failed = {
+      status: 'failed',
+      attempts: 10,
+      lastError: 'HTTP 504',
+      nextAttemptAt: null,
+    } as const;
+
+    it.each([
+      { after: 'all fast attempts', sync: failed },
+      {
+        after: 'a refused key',
+        sync: { ...failed, attempts: 1, lastError: 'HTTP 403' },
+      },
+    ])('marks a candidate failed after $after as synced', async ({ sync }) => {
+      // Arrange
+      await storeCandidate(sync);
+
+      // Act
+      await retryFailed();
+
+      // Assert
+      expect(await syncRow()).toMatchObject({
+        status: 'synced',
+        lastError: null,
+      });
+    });
+
+    it.each<{ behaviour: LegacyBehaviour }>([
+      { behaviour: 504 },
+      { behaviour: 403 },
+      { behaviour: 'disconnect' },
+    ])(
+      'keeps a candidate failed after $behaviour for the next run',
+      async ({ behaviour }) => {
+        // Arrange
+        legacyApi.behaviour = behaviour;
+        await storeCandidate(failed);
+        await retryFailed();
+
+        // Act
+        await retryFailed();
+
+        // Assert
+        expect(legacyApi.requests).toHaveLength(2);
+        expect(await syncRow()).toMatchObject({
+          status: 'failed',
+          attempts: 12,
+          nextAttemptAt: null,
+          leaseExpiresAt: null,
+        });
+        expect(application.logs()).not.toContain(
+          'Legacy synchronisation failed',
+        );
+      },
+    );
+
+    it('does not send a permanently rejected candidate', async () => {
+      // Arrange
+      await storeCandidate({ ...failed, permanentlyRejected: true });
+
+      // Act
+      await retryFailed();
+
+      // Assert
+      expect(legacyApi.requests).toHaveLength(0);
+    });
+
+    it('stops sending a candidate once it is rejected with 400', async () => {
+      // Arrange
+      legacyApi.behaviour = 400;
+      await storeCandidate(failed);
+      await retryFailed();
+
+      // Act
+      await retryFailed();
+
+      // Assert
+      expect(legacyApi.requests).toHaveLength(1);
+      expect(application.logs()).toContain('Legacy synchronisation failed');
+    });
+
+    it('logs how many candidates were synced and how many still fail', async () => {
+      // Arrange
+      await storeCandidate(failed, 'first@example.com');
+      await storeCandidate(failed, 'second@example.com');
+      await storeCandidate(failed, 'third@example.com');
+      legacyApi.onRequest = () => {
+        legacyApi.behaviour = legacyApi.requests.length === 1 ? 201 : 504;
+        return Promise.resolve();
+      };
+
+      // Act
+      await retryFailed();
+
+      // Assert
+      expect(application.logs()).toContain('"synced":1,"failed":2');
+      expect(application.logs()).not.toContain('@example.com');
+    });
+
+    it('sends a candidate once when two runs overlap', async () => {
+      // Arrange
+      await storeCandidate(failed);
+
+      // Act
+      await Promise.all([retryFailed(), retryFailed()]);
+
+      // Assert
+      expect(legacyApi.requests).toHaveLength(1);
     });
   });
 

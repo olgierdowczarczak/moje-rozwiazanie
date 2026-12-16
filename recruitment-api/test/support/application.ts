@@ -1,5 +1,5 @@
 import type { Server } from 'node:http';
-import type { INestApplication } from '@nestjs/common';
+import type { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { vi } from 'vitest';
 import { configureApp } from '../../src/app.setup.js';
@@ -11,6 +11,7 @@ export const LEGACY_API_KEY = 'test-legacy-api-key';
 
 export interface TestApplication {
   server: Server;
+  get<T>(type: Type<T>): T;
   /** Everything logged since the last clearLogs call. */
   logs(): string;
   clearLogs(): void;
@@ -31,12 +32,18 @@ export async function startTestApplication(
   const { AppModule } = await import('../../src/app.module.js');
 
   let lines = '';
+  const { LegacySyncScheduler } =
+    await import('../../src/legacy-sync/legacy-sync.scheduler.js');
+
   const module = await Test.createTestingModule({
     imports: [AppModule],
     controllers: [ProbeController],
   })
     .overrideProvider(LOG_DESTINATION)
     .useValue({ write: (line: string) => (lines += line) })
+    // Tests call the jobs directly instead of waiting for the schedule.
+    .overrideProvider(LegacySyncScheduler)
+    .useValue({})
     .compile();
   const app: INestApplication<Server> = module.createNestApplication({
     bufferLogs: true,
@@ -46,6 +53,7 @@ export async function startTestApplication(
 
   return {
     server: app.getHttpServer(),
+    get: (type) => app.get(type),
     logs: () => lines,
     clearLogs: () => (lines = ''),
     async close() {
