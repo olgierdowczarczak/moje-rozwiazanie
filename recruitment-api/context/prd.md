@@ -37,6 +37,7 @@ Zakres jest dobrany do zadania rekrutacyjnego: obejmuje wymagania z zadania, obs
 - Stronicowana lista kandydatów z filtrem po ofercie
 - Synchronizacja nowych kandydatów z Legacy API, z ponawianiem w tle
 - Uwierzytelnianie kluczem API
+- Limit liczby żądań i sprawdzanie stanu aplikacji
 - Dokumentacja Swagger (OpenAPI)
 - Przejście z SQLite na PostgreSQL
 - Konteneryzacja nowego API
@@ -134,15 +135,29 @@ Kandydat i oferta pracy są w relacji wiele do wielu.
 
 ### FR-4. Uwierzytelnianie
 
-- **FR-4.1** Oba endpointy kandydatów wymagają klucza w nagłówku `x-api-key`. Brak lub błędny klucz daje `401`.
+- **FR-4.1** Oba endpointy kandydatów wymagają klucza w nagłówku `x-api-key`. Brak lub błędny klucz daje `401`, a po przekroczeniu limitu z FR-6 `429`.
 - **FR-4.2** Klucz nowego API jest inny niż klucz do Legacy API. Oba pochodzą ze zmiennych środowiskowych.
 - **FR-4.3** Aplikacja nie startuje, gdy brakuje wymaganej konfiguracji, i wskazuje brakującą zmienną.
 
 ### FR-5. Dokumentacja Swagger
 
 - **FR-5.1** Swagger UI jest dostępny pod `/docs` bez klucza **[Z]**.
-- **FR-5.2** Opisuje oba endpointy, schematy, uwierzytelnianie, przykłady i wszystkie kody odpowiedzi.
+- **FR-5.2** Opisuje wszystkie endpointy, schematy, uwierzytelnianie, przykłady i wszystkie kody odpowiedzi.
 - **FR-5.3** Pozwala podać klucz i wykonać żądanie z przeglądarki.
+
+### FR-6. Limit żądań
+
+- **FR-6.1** Z jednego adresu IP można wysłać 100 żądań na minutę, wspólnie dla całego API. Wartość pochodzi ze zmiennej `RATE_LIMIT_PER_MINUTE`.
+- **FR-6.2** Po przekroczeniu limitu API odpowiada `429` z nagłówkiem `Retry-After`. Blokada trwa minutę od pierwszego odrzuconego żądania.
+- **FR-6.3** Limit jest sprawdzany przed kluczem, więc próby z błędnym kluczem też się liczą.
+- **FR-6.4** `GET /health` i Swagger UI nie podlegają limitowi.
+- **FR-6.5** Żądania odrzucone przed dopasowaniem endpointu (niepoprawny JSON, za duża treść, nieznana ścieżka) nie są liczone. Liczniki są trzymane w pamięci, osobno w każdej instancji. Za proxy klienci mogą mieć wspólny adres, a więc i licznik.
+
+### FR-7. Stan aplikacji: `GET /health`
+
+- **FR-7.1** Endpoint nie wymaga klucza i sprawdza połączenie z bazą: `200` z `{ "status": "ok" }`.
+- **FR-7.2** Gdy baza nie odpowie w ciągu 2 s lub zwróci błąd, odpowiedzią jest `503`.
+- **FR-7.3** Niedostępność Legacy API nie oznacza awarii aplikacji.
 
 ## 6. Kontrakt API
 
@@ -211,8 +226,13 @@ Pole `errors` występuje tylko przy błędach walidacji.
 |---|---|
 | `400` | Niepoprawne dane lub parametry, nieistniejąca oferta w `jobOfferIds`, niepoprawny JSON |
 | `401` | Brak lub błędny klucz API |
+| `404` | Nieznana ścieżka |
 | `409` | Kandydat z tym e-mailem istnieje w nowym systemie |
+| `413` | Zbyt duża treść żądania |
+| `415` | Nieobsługiwany zestaw znaków lub kodowanie treści |
+| `429` | Przekroczony limit żądań z jednego adresu |
 | `500` | Nieoczekiwany błąd, bez szczegółów wewnętrznych w odpowiedzi |
+| `503` | Tylko `GET /health`: baza danych niedostępna |
 
 ## 7. Wymagania niefunkcjonalne
 
@@ -220,7 +240,7 @@ Pole `errors` występuje tylko przy błędach walidacji.
 - **NFR-2. Prywatność:** logi nie zawierają kluczy API, e-maili, telefonów, nazwisk ani notatek. Kandydat jest w nich wskazywany przez `id`.
 - **NFR-3. Baza danych:** PostgreSQL w aplikacji i w testach. Istniejące migracje zostają przeniesione ze składni SQLite, z zachowaniem 15 ofert i 5 rekruterów. Migracje uruchamiają się przy starcie i nie powielają danych przy kolejnych.
 - **NFR-4. Konteneryzacja:** jeden `docker-compose.yml` uruchamia nowe API (port 3000), PostgreSQL i Legacy API (port 4040). Dane PostgreSQL przetrwają restart kontenerów. Nowe API czeka na gotowość bazy, ale nie wymaga działającego Legacy API.
-- **NFR-5. Konfiguracja:** adres bazy, adres i klucz Legacy API, klucz nowego API i port pochodzą ze zmiennych środowiskowych. Repozytorium zawiera `.env.example`.
+- **NFR-5. Konfiguracja:** adres bazy, adres i klucz Legacy API, klucz nowego API, port, harmonogram CRON i limit żądań pochodzą ze zmiennych środowiskowych. Repozytorium zawiera `.env.example`.
 - **NFR-6. Wyłączenie Legacy:** integracja jest wydzielona tak, aby można ją było usunąć bez zmian w logice dodawania i przeglądania kandydatów.
 
 ## 8. Testy
@@ -288,8 +308,8 @@ Każde kryterium AC-1–AC-16 ma co najmniej jeden test automatyczny.
 | Status początkowy | Opcjonalny, domyślnie `new` |
 | Baza danych | PostgreSQL |
 | Testy | Testcontainers |
-| Dodatki | Docker, klucz API, Swagger |
+| Dodatki | Docker, klucz API, Swagger, limit żądań, `GET /health` |
 
 ## 12. Do potwierdzenia
 
-Założenia oznaczone **[Z]**, zwłaszcza odstępy ponowień. Reguły z sekcji 4 i nazwy statusów zatwierdzono 2026-12-16, a limit czasu, odstępy ponowień, harmonogram CRON, stronicowanie i publiczny Swagger przed etapem 5.
+Założenia oznaczone **[Z]**, zwłaszcza odstępy ponowień. Reguły z sekcji 4 i nazwy statusów zatwierdzono 2026-12-16, a limit czasu, odstępy ponowień, harmonogram CRON, stronicowanie i publiczny Swagger przed etapem 5, a limit żądań przed etapem 9.

@@ -61,7 +61,7 @@ npm run test:integration -- test/database.e2e-spec.ts -t "PostgreSQL 18"
 
 ## Architecture
 
-NestJS 12 on Express, PostgreSQL 18 through Prisma with `@prisma/adapter-pg`. Two endpoints: `POST /candidates` and `GET /candidates`, protected by `x-api-key`; `GET /health` and Swagger UI at `/docs` need no key. Each client address may send `RATE_LIMIT_PER_MINUTE` requests (default 100); `/health` and Swagger UI are not limited.
+NestJS 12 on Express, PostgreSQL 18 through Prisma with `@prisma/adapter-pg`. Two candidate endpoints: `POST /candidates` and `GET /candidates`, protected by `x-api-key`; `GET /health` and Swagger UI at `/docs` need no key. Each client address may send `RATE_LIMIT_PER_MINUTE` requests (default 100); `/health` and Swagger UI are not limited.
 
 Modules in `src/`: `candidates/`, `legacy-sync/`, `common/` (API key, errors, logging), `config/`, `database/`, `health/`.
 

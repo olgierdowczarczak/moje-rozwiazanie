@@ -37,7 +37,7 @@ Etap 7 zależy tylko od etapu 4, więc w razie potrzeby można go wykonać przed
 - [x] Przed etapem 2: reguły walidacji **[Z]** z sekcji 4 `prd.md`. Ich późniejsza zmiana oznacza poprawki w etapach 2 i 4.
 - [x] Przed etapem 5: pozostałe założenia **[Z]** (limit czasu, odstępy ponowień, stronicowanie, Swagger).
 - [x] Przed etapem 9: wartości limitu żądań (100 na minutę z jednego adresu, bez `/health`).
-- [ ] Przed etapem 10: usunięcie `new-recruitment-api/`.
+- [x] Przed etapem 10: usunięcie `new-recruitment-api/`. Decyzja: katalog zostaje.
 
 ## Etap 0. Przygotowanie środowiska
 
@@ -177,12 +177,12 @@ Stan synchronizacji jest w osobnej tabeli, aby po wyłączeniu Legacy API dało 
 
 ## Etap 10. Zamknięcie
 
-- [ ] Zaktualizować `prd.md` i `stack.md` o limit żądań i `HealthModule`.
-- [ ] Zaktualizować główny `README.md`: uruchomienie, testy, konfiguracja, działanie synchronizacji i najważniejsze decyzje.
-- [ ] Usunąć `new-recruitment-api/`, jeśli zostało to potwierdzone.
-- [ ] Przejść wszystkie kryteria AC-1–AC-18.
-- [ ] Wykonać AC-17 na świeżym klonie repozytorium.
-- [ ] Potwierdzić przez `git diff` względem pierwszego commita brak zmian w `legacy-api/`.
+- [x] Zaktualizować `prd.md` i `stack.md` o limit żądań i `HealthModule`.
+- [x] Zaktualizować główny `README.md`: uruchomienie, testy, konfiguracja, działanie synchronizacji i najważniejsze decyzje.
+- [x] Usunąć `new-recruitment-api/`, jeśli zostało to potwierdzone. Nie zostało: katalog zostaje jako nieużywany kod startowy.
+- [x] Przejść wszystkie kryteria AC-1–AC-18.
+- [x] Wykonać AC-17 na świeżym klonie repozytorium.
+- [x] Potwierdzić przez `git diff` względem pierwszego commita brak zmian w `legacy-api/`.
 
 **Gotowe, gdy:** wszystkie kryteria akceptacji są spełnione, a repozytorium można udostępnić.
 

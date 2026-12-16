@@ -16,6 +16,8 @@
 | Walidacja | `class-validator`, `class-transformer` | 0.15.1, 0.5.1 |
 | Dokumentacja API | `@nestjs/swagger` | 12.1.3 |
 | Konfiguracja | `@nestjs/config` | 12.1.1 |
+| Limit żądań | `@nestjs/throttler` | 6.8.0 |
+| Stan aplikacji | Własny `HealthModule` (`GET /health`) | – |
 | Zadania w tle | `node-cron` i stan w PostgreSQL | 4.6.0 |
 | Klient Legacy API | `fetch` wbudowany w Node.js | – |
 | Logi | `nestjs-pino` | 5.3.2 |
@@ -35,9 +37,11 @@
 
 ## 2. Uzasadnienie
 
-- **NestJS** zastępuje szkielet Express z kodu startowego. Daje moduły, wstrzykiwanie zależności i integrację ze Swaggerem. Koszt to większy narzut przy dwóch endpointach.
+- **NestJS** zastępuje szkielet Express z kodu startowego. Daje moduły, wstrzykiwanie zależności i integrację ze Swaggerem. Koszt to większy narzut przy tak małym API.
 - **Prisma** daje typowany dostęp do danych i migracje w plikach SQL. Trzy istniejące migracje zostaną przeniesione ze składni SQLite razem z danymi startowymi.
 - **`node-cron` i tabela** nie wymagają dodatkowej infrastruktury, np. Redisa. Stan prób w bazie przetrwa restart.
+- **`@nestjs/throttler`** daje limit żądań jako globalny guard. Liczniki w pamięci wystarczają dla jednej instancji; przy kilku potrzebny byłby wspólny magazyn.
+- **`HealthModule`** wykonuje jedno zapytanie do bazy z limitem 2 s. Przy jednym sprawdzanym zasobie nie potrzeba `@nestjs/terminus`.
 - **`class-validator`** współpracuje z NestJS i Swaggerem. `nestjs-zod` nie deklaruje zgodności z NestJS 12.
 - **Vitest** zastępuje Jest z kodu startowego.
 - **Prettier i ESLint** zapewniają jednolity format i analizę statyczną przed każdym commitem. `eslint-config-prettier` wyłącza reguły ESLinta kolidujące z formatterem.
@@ -92,4 +96,4 @@ Opcja `noOverlap` zapobiega nakładaniu się przebiegów w jednej instancji. Prz
 
 ## 9. Co sprawdzono
 
-Minimalny prototyp poza repozytorium potwierdził, że NestJS, Prisma, PostgreSQL 18, walidacja, Swagger, `node-cron`, Vitest, Supertest i Testcontainers działają razem w podanych wersjach. Nie sprawdzono działania `nestjs-pino` i `@nestjs/config` ani budowania obrazu Docker. Dla Prettiera i ESLinta sprawdzono tylko wersje i deklarowaną zgodność pakietów w rejestrze npm.
+Minimalny prototyp poza repozytorium potwierdził, że NestJS, Prisma, PostgreSQL 18, walidacja, Swagger, `node-cron`, Vitest, Supertest i Testcontainers działają razem w podanych wersjach. Nie sprawdzono działania `nestjs-pino` i `@nestjs/config` ani budowania obrazu Docker. Dla Prettiera i ESLinta sprawdzono tylko wersje i deklarowaną zgodność pakietów w rejestrze npm. Te elementy zostały później sprawdzone w etapach 0, 1, 3 i 8.
