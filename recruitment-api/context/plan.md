@@ -1,181 +1,196 @@
-# Plan realizacji: recruitment-api
+# Implementation plan: recruitment-api
 
-- **Data:** 2026-12-16
-- **Źródła:** `context/task.md`, `context/prd.md`, `context/stack.md`
-- **Oznaczenia:** FR, NFR i AC odnoszą się do `prd.md`
+- **Date:** 2026-12-16
+- **Sources:** `context/task.md`, `context/prd.md`, `context/stack.md`
+- **References:** FR, NFR and AC refer to `prd.md`
 
-## Zasady pracy
+## Working rules
 
-- Etapy wykonujemy po kolei. Następny zaczyna się, gdy spełniony jest warunek „Gotowe, gdy”.
-- Testy powstają w tym samym etapie co funkcja, której dotyczą.
-- Każdy etap to osobny commit.
-- `legacy-api/` pozostaje bez zmian przez cały czas (AC-18).
+- Stages are carried out in order. The next one starts when the "Done when" condition is met.
+- Tests are written in the same stage as the feature they concern.
+- Each stage is a separate commit on a `feat/{stageName}` branch with a pull request to `development`.
+- Before a stage is finished, it is verified against the documents in `context/` (skill `stages-verify-against-context`).
+- Before every commit, security and consistency of the code structure are checked (skill `commits-review-security-and-structure`).
+- `legacy-api/` stays unchanged the whole time (AC-18).
 
-## Przegląd
+## Overview
 
-| Etap | Wynik | Pokrywa |
+| Stage | Result | Covers |
 |---|---|---|
-| 0. Środowisko | Struktura `src/`, zainstalowane zależności, działające narzędzia | – |
-| 0a. CI | GitHub Actions: format, ESLint, testy jednostkowe i integracyjne | – |
-| 1. Szkielet | Aplikacja startuje z konfiguracją | NFR-5, FR-4.3 |
-| 2. Baza danych | Schemat, migracje, dane startowe | NFR-3 |
-| 3. Elementy wspólne API | Klucz, błędy, logi, Swagger | FR-4, FR-5, NFR-2 |
-| 4. Dodawanie | `POST /candidates` z zapisem lokalnym | FR-1, AC-1–AC-5, AC-16 |
-| 5. Wysyłka do Legacy API | Pierwsza próba w trakcie żądania | FR-2.1–2.3, AC-6, AC-7, AC-9 |
-| 6. Zadania w tle | Szybkie ponowienia i CRON | FR-2.4–2.12, AC-8, AC-10–AC-13 |
-| 7. Przeglądanie | `GET /candidates` | FR-3, AC-14, AC-15, NFR-1 |
-| 8. Docker | Całość jednym poleceniem | NFR-4, AC-17 |
-| 9. Zamknięcie | README, porządki, odbiór | AC-17, AC-18 |
+| 0. Environment | `src/` structure, installed dependencies, working tools | – |
+| 0a. CI | GitHub Actions: format, ESLint, unit and integration tests | – |
+| 1. Skeleton | The application starts with configuration | NFR-5, FR-4.3 |
+| 2. Database | Schema, migrations, initial data | NFR-3 |
+| 3. Common API elements | Key, errors, logs, Swagger | FR-4, FR-5, NFR-2 |
+| 4. Adding | `POST /candidates` with a local write | FR-1, AC-1–AC-5, AC-16 |
+| 5. Sending to the Legacy API | First attempt during the request | FR-2.1–2.3, AC-6, AC-7, AC-9 |
+| 6. Background jobs | Fast retries and CRON | FR-2.4–2.12, AC-8, AC-10–AC-13 |
+| 7. Browsing | `GET /candidates` | FR-3, AC-14, AC-15, NFR-1 |
+| 8. Docker | The whole system with one command | NFR-4, AC-17 |
+| 9. Extensions | Request limit, `HealthModule` | – |
+| 10. Closing | Documentation, clean-up, acceptance | AC-17, AC-18 |
 
-Etap 7 zależy tylko od etapu 4, więc w razie potrzeby można go wykonać przed etapami 5 i 6.
+Stage 7 depends only on stage 4, so it can be carried out before stages 5 and 6 if needed.
 
-## Do potwierdzenia
+## To be confirmed
 
-- [ ] Przed etapem 2: założenia **[Z]** w `prd.md`, zwłaszcza reguły walidacji. Ich późniejsza zmiana oznacza poprawki w etapach 2 i 4.
-- [ ] Przed etapem 9: usunięcie `new-recruitment-api/`.
+- [x] Before stage 2: validation rules **[A]** of section 4 of `prd.md`. A later change means corrections in stages 2 and 4.
+- [x] Before stage 5: the remaining assumptions **[A]** (time limit, retry intervals, pagination, Swagger).
+- [x] Before stage 9: request limit values (100 per minute from one address, without `/health`).
+- [x] Before stage 10: removal of `new-recruitment-api/`. Decision: the directory stays.
 
-## Etap 0. Przygotowanie środowiska
+## Stage 0. Preparing the environment
 
-- [x] Sprawdzić narzędzia: Node.js 26, npm i działający Docker.
-- [x] Utworzyć `package.json` (nazwa `recruitment-api`, ESM, wymagany Node.js 26) ze skryptami `build`, `start`, `dev`, `format`, `lint`, `test`, `test:unit` i `test:integration`.
-- [x] Zainstalować zależności w dokładnych wersjach ze `stack.md`, razem z wymaganymi przez nie pakietami, i zachować `package-lock.json`.
-- [x] Utworzyć strukturę katalogów:
+- [x] Check the tools: Node.js 26, npm and a working Docker.
+- [x] Create `package.json` (name `recruitment-api`, ESM, Node.js 26 required) with the scripts `build`, `start`, `dev`, `format`, `lint`, `test`, `test:unit` and `test:integration`.
+- [x] Install the dependencies in the exact versions from `stack.md`, together with the packages they require, and keep `package-lock.json`.
+- [x] Create the directory structure:
 
 ```text
 recruitment-api/
-├── context/          dokumentacja (już istnieje)
-├── prisma/           schemat i migracje
+├── context/          documentation (already exists)
+├── prisma/           schema and migrations
 ├── src/
-│   ├── candidates/   dodawanie i przeglądanie kandydatów
-│   ├── legacy-sync/  integracja z Legacy API i zadania w tle
-│   ├── common/       klucz API, błędy, logi
-│   ├── config/       konfiguracja
-│   └── database/     połączenie z bazą
-└── test/             testy integracyjne i ich narzędzia
+│   ├── candidates/   adding and browsing candidates
+│   ├── legacy-sync/  Legacy API integration and background jobs
+│   ├── common/       API key, errors, logs
+│   ├── config/       configuration
+│   └── database/     database connection
+└── test/             integration tests and their tools
 ```
 
-- [x] Skonfigurować TypeScript (tryb `strict`, dekoratory), NestJS CLI i Vitest z `unplugin-swc`.
-- [x] Skonfigurować Prettiera i ESLinta (`eslint.config.mjs` z `typescript-eslint` i `eslint-config-prettier`), z pominięciem wygenerowanego kodu Prismy i `dist`.
-- [x] Sprawdzić, czy `.gitignore` obejmuje `node_modules`, `dist`, `.env` i wygenerowany kod Prismy.
+- [x] Configure TypeScript (`strict` mode, decorators), NestJS CLI and Vitest with `unplugin-swc`.
+- [x] Configure Prettier and ESLint (`eslint.config.mjs` with `typescript-eslint` and `eslint-config-prettier`), excluding the generated Prisma code and `dist`.
+- [x] Check that `.gitignore` covers `node_modules`, `dist`, `.env` and the generated Prisma code.
 
-Puste katalogi nie trafiają do Gita, więc pojawią się w repozytorium razem z pierwszymi plikami.
+Empty directories are not tracked by Git, so they will appear in the repository together with their first files.
 
-**Gotowe, gdy:** `npm ci` kończy się bez konfliktów wersji, próbny plik się kompiluje, a `format`, `lint`, `test:unit` i `test:integration` przechodzą na próbnych plikach.
+**Done when:** `npm ci` finishes without version conflicts, a sample file compiles, and `format`, `lint`, `test:unit` and `test:integration` pass on sample files.
 
-## Etap 0a. CI w GitHub Actions
+## Stage 0a. CI in GitHub Actions
 
-- [x] Dodać skrypt `format:check` (`prettier --check .`). CI sprawdza format, ale nie zmienia plików.
-- [x] Utworzyć `.github/workflows/recruitment-api-ci.yml` w katalogu głównym repozytorium, z `recruitment-api/` jako katalogiem roboczym.
-- [x] Uruchamiać workflow przy `pull_request` do `development` i `main` oraz przy `push` do tych gałęzi, czyli także po zmergowaniu PR.
-- [x] Na `ubuntu-latest` z Node.js 26 wykonać po `npm ci`, w tej kolejności: `format:check`, `lint`, `test:unit`, `test:integration`. Testy integracyjne korzystają z Dockera dostępnego na runnerze.
+- [x] Add the `format:check` script (`prettier --check .`). CI checks the format but does not change files.
+- [x] Create `.github/workflows/recruitment-api-ci.yml` in the repository root, with `recruitment-api/` as the working directory.
+- [x] Run the workflow on `pull_request` to `development` and `main` and on `push` to these branches, so also after a PR is merged.
+- [x] On `ubuntu-latest` with Node.js 26, after `npm ci`, run in this order: `format:check`, `lint`, `test:unit`, `test:integration`. Integration tests use the Docker available on the runner.
 
-**Gotowe, gdy:** workflow przechodzi na pull requeście i po merge’u, a błąd w którymkolwiek kroku oznacza go jako nieudany.
+**Done when:** the workflow passes on a pull request and after the merge, and an error in any step marks it as failed.
 
-## Etap 1. Szkielet aplikacji
+## Stage 1. Application skeleton
 
-- [ ] Utworzyć główny moduł NestJS i punkt startowy `src/main.ts`.
-- [ ] Dodać konfigurację sprawdzaną przy starcie i plik `.env.example`:
+- [x] Create the main NestJS module and the entry point `src/main.ts`.
+- [x] Add configuration validated at start-up and the `.env.example` file:
 
-| Zmienna | Znaczenie |
+| Variable | Meaning |
 |---|---|
-| `PORT` | Port API, domyślnie 3000 |
-| `DATABASE_URL` | Adres PostgreSQL |
-| `API_KEY` | Klucz nowego API |
-| `LEGACY_API_URL`, `LEGACY_API_KEY` | Adres i klucz Legacy API |
-| `LEGACY_RETRY_FAILED_CRON` | Harmonogram ponawiania `failed`, domyślnie `0 * * * *` |
+| `PORT` | API port, 3000 by default |
+| `DATABASE_URL` | PostgreSQL address |
+| `API_KEY` | Key of the new API |
+| `LEGACY_API_URL`, `LEGACY_API_KEY` | Address and key of the Legacy API |
+| `LEGACY_RETRY_FAILED_CRON` | Schedule of retrying `failed`, `0 * * * *` by default |
 
-**Gotowe, gdy:** aplikacja się buduje i startuje, a bez wymaganej zmiennej kończy działanie i podaje jej nazwę.
+**Done when:** the application builds and starts, and without a required variable it stops and names the variable.
 
-## Etap 2. Baza danych
+## Stage 2. Database
 
-- [ ] Przenieść trzy migracje z `new-recruitment-api/migrations/` na PostgreSQL z zachowaniem 15 ofert i 5 rekruterów.
-- [ ] Dodać tabele:
-  - **`Candidate`**: dane kandydata, unikalny e-mail, indeks po `createdAt` i `id`
-  - **`CandidateJobOffer`**: powiązanie kandydata z ofertą, unikalna para, indeks po ofercie
-  - **`LegacySync`**: jeden wiersz na kandydata ze stanem, liczbą prób, ostatnim błędem, informacją o trwałym odrzuceniu, terminem następnej próby i terminem wygaśnięcia rezerwacji
-- [ ] Przygotować wspólną obsługę bazy w testach: kontener Testcontainers, migracje i czyszczenie danych między testami.
+- [x] Port the three migrations from `new-recruitment-api/migrations/` to PostgreSQL, keeping 15 offers and 5 recruiters.
+- [x] Add the tables:
+  - **`Candidate`**: candidate data, unique email, index on `createdAt` and `id`
+  - **`CandidateJobOffer`**: link between a candidate and an offer, unique pair, index on the offer
+  - **`LegacySync`**: one row per candidate with the state, number of attempts, last error, information about permanent rejection, time of the next attempt and expiry time of the reservation
+- [x] Prepare shared database handling in tests: a Testcontainers container, migrations and clearing data between tests.
 
-Stan synchronizacji jest w osobnej tabeli, aby po wyłączeniu Legacy API dało się go usunąć bez zmian w danych kandydata (NFR-6).
+The synchronisation state is in a separate table, so that after the Legacy API is shut down it can be removed without changes in candidate data (NFR-6).
 
-**Gotowe, gdy:** migracje działają na pustej bazie, ponowne uruchomienie niczego nie powiela, a test potwierdza liczbę ofert i rekruterów.
+**Done when:** migrations work on an empty database, running them again duplicates nothing, and a test confirms the number of offers and recruiters.
 
-## Etap 3. Elementy wspólne API
+## Stage 3. Common API elements
 
-- [ ] Dodać sprawdzanie `x-api-key` dla endpointów kandydatów; `/docs` pozostaje dostępne bez klucza.
-- [ ] Ujednolicić format błędów `400`, `401`, `409` i `500`, w tym dla niepoprawnego JSON-a.
-- [ ] Skonfigurować logi bez kluczy i danych osobowych (NFR-2).
-- [ ] Włączyć Swagger UI pod `/docs` z obsługą klucza.
+- [x] Add the `x-api-key` check for candidate endpoints; `/docs` stays available without a key.
+- [x] Unify the format of the errors `400`, `401`, `409` and `500`, including for invalid JSON.
+- [x] Configure logs without keys and personal data (NFR-2).
+- [x] Enable Swagger UI at `/docs` with key support.
 
-**Gotowe, gdy:** `/docs` się otwiera, a test potwierdza, że logi żądania nie zawierają klucza ani treści kandydata.
+**Done when:** `/docs` opens, and a test confirms that request logs contain neither the key nor candidate content.
 
-## Etap 4. Dodawanie kandydata
+## Stage 4. Adding a candidate
 
-- [ ] Dodać walidację pól z sekcji 4 PRD: usuwanie skrajnych spacji, e-mail małymi literami, data zgody według czasu Europe/Warsaw.
-- [ ] Sprawdzać istnienie wszystkich ofert i pomijać powtórzone identyfikatory.
-- [ ] Zapisywać kandydata, powiązania i wiersz `LegacySync` (`pending`) w jednej transakcji.
-- [ ] Zamieniać naruszenie unikalności e-maila w bazie na `409`.
-- [ ] Opisać endpoint w Swaggerze.
-- [ ] Napisać testy AC-1–AC-5 i AC-16. Część AC-2 o braku wywołania Legacy API dochodzi w etapie 5.
+- [x] Add validation of the fields of section 4 of the PRD: trimming surrounding spaces, email in lower case, consent date according to Europe/Warsaw time.
+- [x] Check that all offers exist and ignore repeated identifiers.
+- [x] Save the candidate, the links and the `LegacySync` row (`pending`) in one transaction.
+- [x] Turn a violation of email uniqueness in the database into `409`.
+- [x] Describe the endpoint in Swagger.
+- [x] Write tests AC-1–AC-5 and AC-16. The part of AC-2 about no call to the Legacy API is added in stage 5.
 
-**Gotowe, gdy:** testy przechodzą, a odpowiedź `201` jest zgodna z sekcją 6 PRD.
+**Done when:** the tests pass, and the `201` response matches section 6 of the PRD.
 
-## Etap 5. Wysyłka do Legacy API
+## Stage 5. Sending to the Legacy API
 
-- [ ] Utworzyć osobny moduł integracji. Moduł kandydatów zna tylko jego interfejs.
-- [ ] Napisać klienta HTTP z limitem czasu 3 s i interpretacją wyników z FR-2.3.
-- [ ] Wykonywać jedną próbę po zatwierdzeniu transakcji, nigdy w jej trakcie.
-- [ ] Przed próbą rezerwować kandydata w bazie na czas dłuższy niż limit żądania, aby zadanie w tle nie wysłało go równolegle (FR-2.7).
-- [ ] Przygotować w testach sterowaną atrapę Legacy API jako serwer HTTP.
-- [ ] Napisać testy AC-6, AC-7 i AC-9, uzupełnić AC-2 oraz sprawdzić `pending` po `504` i przekroczeniu czasu.
+- [x] Create a separate integration module. The candidate module knows only its interface.
+- [x] Write an HTTP client with a time limit of 3 s and interpretation of results from FR-2.3.
+- [x] Make one attempt after the transaction is committed, never during it.
+- [x] Before the attempt, reserve the candidate in the database for longer than the request limit, so that a background job does not send the candidate in parallel (FR-2.7).
+- [x] Prepare a controllable Legacy API stub in tests as an HTTP server.
+- [x] Write tests AC-6, AC-7 and AC-9, complete AC-2 and check `pending` after `504` and after exceeding the time limit.
 
-**Gotowe, gdy:** żaden wynik z Legacy API nie zmienia kodu odpowiedzi `201`.
+**Done when:** no result from the Legacy API changes the `201` response code.
 
-## Etap 6. Zadania w tle
+## Stage 6. Background jobs
 
-- [ ] Dodać zadanie szybkich ponowień co 15 s: odstępy od 30 s do 60 min, limit 10 prób.
-- [ ] Dodać zadanie CRON dla `failed`, które pomija kandydatów odrzuconych trwale i zapisuje w logach podsumowanie.
-- [ ] Użyć w obu zadaniach tej samej rezerwacji i obsługi wyniku co w etapie 5.
-- [ ] Wygasłe rezerwacje traktować jako wolne, aby przerwanie pracy aplikacji nie blokowało kandydata.
-- [ ] Zatrzymywać zadania przy zamykaniu aplikacji.
-- [ ] Napisać testy AC-8 i AC-10–AC-13 oraz test dwóch równoczesnych przebiegów, które wysyłają kandydata tylko raz. Zadania wywoływać bezpośrednio, a czas kontrolować w teście.
+- [x] Add the fast retry job every 15 s: intervals from 30 s to 60 min, limit of 10 attempts.
+- [x] Add the CRON job for `failed`, which skips permanently rejected candidates and writes a summary to the logs.
+- [x] Use the same reservation and result handling in both jobs as in stage 5.
+- [x] Treat expired reservations as free, so that an interruption of the application does not block a candidate.
+- [x] Stop the jobs when the application closes.
+- [x] Write tests AC-8 and AC-10–AC-13 and a test of two simultaneous runs that send a candidate only once. Invoke the jobs directly and control time in the test.
 
-**Gotowe, gdy:** testy przechodzą bez czekania na harmonogram.
+**Done when:** the tests pass without waiting for the schedule.
 
-## Etap 7. Przeglądanie kandydatów
+## Stage 7. Browsing candidates
 
-- [ ] Dodać `GET /candidates` z `page`, `limit` i `jobOfferId`, kolejnością z FR-3.1 i danymi stronicowania.
-- [ ] Pobierać oferty całej strony razem, bez osobnego zapytania na kandydata.
-- [ ] Opisać endpoint w Swaggerze.
-- [ ] Napisać testy AC-14 i AC-15 oraz przypadki z FR-3.4 i FR-3.5.
-- [ ] Zmierzyć czas odpowiedzi przy 1000 kandydatów jednej oferty.
+- [x] Add `GET /candidates` with `page`, `limit` and `jobOfferId`, the order from FR-3.1 and pagination data.
+- [x] Fetch the offers of a whole page together, without a separate query per candidate.
+- [x] Describe the endpoint in Swagger.
+- [x] Write tests AC-14 and AC-15 and the cases from FR-3.4 and FR-3.5.
+- [x] Measure the response time with 1000 candidates of one offer.
 
-**Gotowe, gdy:** testy przechodzą, a 95% odpowiedzi mieści się w 300 ms (NFR-1).
+**Done when:** the tests pass, and 95% of responses fit within 300 ms (NFR-1).
 
-## Etap 8. Docker
+## Stage 8. Docker
 
-- [ ] Napisać wieloetapowy `Dockerfile` i `.dockerignore`. Obraz końcowy musi zawierać narzędzie Prisma do uruchamiania migracji.
-- [ ] Rozszerzyć główny `docker-compose.yml` o `recruitment-api` i PostgreSQL ze sprawdzaniem gotowości. Konfiguracja Legacy API zostaje bez zmian.
-- [ ] Podłączyć trwały wolumen. Obraz PostgreSQL 18 wymaga ścieżki `/var/lib/postgresql`, innej niż w starszych wersjach.
-- [ ] Umieścić `.env.example` obok `docker-compose.yml`, aby kroki z AC-17 działały z katalogu głównego.
-- [ ] Sprawdzić ręcznie start od zera, zachowanie danych po restarcie i dodanie kandydata przy zatrzymanym Legacy API.
+- [x] Write a multi-stage `Dockerfile` and `.dockerignore`. The final image must contain the Prisma tool for running migrations.
+- [x] Run `prisma migrate deploy` before the application starts (NFR-3).
+- [x] Extend the root `docker-compose.yml` with `recruitment-api` and PostgreSQL with a readiness check. The Legacy API configuration stays unchanged.
+- [x] Attach a persistent volume. The PostgreSQL 18 image requires the path `/var/lib/postgresql`, different from older versions.
+- [x] Place `.env.example` next to `docker-compose.yml`, so that the steps of AC-17 work from the root directory.
+- [x] Check manually the start from scratch, data retention after a restart and adding a candidate with the Legacy API stopped.
 
-**Gotowe, gdy:** po `docker compose up` kandydat dodany przez `/docs` ma stan `synced`, od razu albo po szybkim ponowieniu.
+**Done when:** after `docker compose up`, a candidate added through `/docs` has the `synced` state, at once or after a fast retry.
 
-## Etap 9. Zamknięcie
+## Stage 9. Extensions
 
-- [ ] Zaktualizować główny `README.md`: uruchomienie, testy, konfiguracja, działanie synchronizacji i najważniejsze decyzje.
-- [ ] Usunąć `new-recruitment-api/`, jeśli zostało to potwierdzone.
-- [ ] Przejść wszystkie kryteria AC-1–AC-18.
-- [ ] Wykonać AC-17 na świeżym klonie repozytorium.
-- [ ] Potwierdzić przez `git diff` względem pierwszego commita brak zmian w `legacy-api/`.
+- [x] `@nestjs/config`: used since stage 1. Add the settings of new elements to the same configuration validated at start-up and to `.env.example`.
+- [x] `@nestjs/throttler`: limit the number of requests to the API, with a `429` response in the unified error format and a description in Swagger.
+- [x] Create `HealthModule` with a `GET /health` endpoint, available without a key, which checks the database connection. Unavailability of the Legacy API does not mean a failure.
 
-**Gotowe, gdy:** wszystkie kryteria akceptacji są spełnione, a repozytorium można udostępnić.
+**Done when:** all existing tests pass, exceeding the limit gives `429`, and `/health` reports an error when the database is unavailable.
 
-## Największe ryzyka
+## Stage 10. Closing
 
-| Ryzyko | Etap | Jak ograniczamy |
+- [x] Update `prd.md` and `stack.md` with the request limit and `HealthModule`.
+- [x] Update the root `README.md`: running, tests, configuration, how synchronisation works and the main decisions.
+- [x] Remove `new-recruitment-api/`, if confirmed. It was not: the directory stays as unused starter code.
+- [x] Go through all the criteria AC-1–AC-18.
+- [x] Carry out AC-17 on a fresh clone of the repository.
+- [x] Confirm with `git diff` against the first commit that there are no changes in `legacy-api/`.
+
+**Done when:** all acceptance criteria are met, and the repository can be shared.
+
+## Main risks
+
+| Risk | Stage | How it is reduced |
 |---|---|---|
-| Podwójna wysyłka kandydata przez żądanie i zadanie w tle | 5, 6 | Wspólna rezerwacja w bazie i test równoczesnych przebiegów |
-| Niesprawdzone `nestjs-pino` i `@nestjs/config` | 1, 3 | Używamy ich od początku, więc problem wyjdzie wcześnie |
-| Prisma w obrazie Alpine nie była sprawdzona | 8 | W razie problemów przejście na `node:26-slim` |
-| Testy wymagają Dockera | 2 | Wymóg opisany w README |
+| Double sending of a candidate by the request and a background job | 5, 6 | Shared reservation in the database and a test of simultaneous runs |
+| `nestjs-pino` and `@nestjs/config` not checked | 1, 3 | They are used from the start, so a problem will show early |
+| Prisma in the Alpine image was not checked | 8 | In case of problems, move to `node:26-slim` |
+| Tests require Docker | 2 | The requirement is described in the README |

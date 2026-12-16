@@ -1,0 +1,2 @@
+# Database provider of the migrations.
+provider = "postgresql"
