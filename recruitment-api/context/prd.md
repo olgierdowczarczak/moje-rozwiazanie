@@ -106,6 +106,7 @@ Kandydat i oferta pracy są w relacji wiele do wielu.
 | `504`, inne `5xx`, przekroczony czas, błąd sieci | `pending` i ponowienie, do limitu prób |
 | `403` | `failed` od razu, bez szybkich ponowień; dalej ponawia zadanie cogodzinne |
 | `400`, inne `4xx` | `failed` od razu, bez żadnego ponawiania, bo te same dane zostaną znów odrzucone |
+| Inny kod, np. `200`, `202`, `3xx` | Jak błąd przejściowy: `pending` i ponowienie; przekierowania nie są śledzone |
 
 - **FR-2.4** Limit szybkich ponowień wynosi 10 prób łącznie z pierwszą. Po dziesiątej nieudanej stan zmienia się na `failed`.
 - **FR-2.5** Pierwsze ponowienie następuje po 30 s, a każdy kolejny odstęp jest dwa razy dłuższy, maksymalnie 60 min **[Z]**. Daje to około 3 godzin ponawiania.
@@ -291,4 +292,4 @@ Każde kryterium AC-1–AC-16 ma co najmniej jeden test automatyczny.
 
 ## 12. Do potwierdzenia
 
-Założenia oznaczone **[Z]**, zwłaszcza odstępy ponowień. Reguły z sekcji 4 i nazwy statusów zatwierdzono 2026-12-16.
+Założenia oznaczone **[Z]**, zwłaszcza odstępy ponowień. Reguły z sekcji 4 i nazwy statusów zatwierdzono 2026-12-16, a limit czasu, odstępy ponowień, harmonogram CRON, stronicowanie i publiczny Swagger przed etapem 5.

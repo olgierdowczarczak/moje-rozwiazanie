@@ -6,6 +6,10 @@ import {
   type TestApplication,
 } from './support/application.js';
 import { startTestDatabase, type TestDatabase } from './support/database.js';
+import {
+  startLegacyApiStub,
+  type LegacyApiStub,
+} from './support/legacy-api.js';
 
 function buildCandidate(overrides: Record<string, unknown> = {}) {
   return {
@@ -25,6 +29,7 @@ const oneCandidate = { candidates: 1, links: 2, syncs: 1 };
 describe('candidates', () => {
   let database: TestDatabase;
   let application: TestApplication;
+  let legacyApi: LegacyApiStub;
 
   const addCandidate = (body: object) =>
     request(application.server)
@@ -40,16 +45,19 @@ describe('candidates', () => {
 
   beforeAll(async () => {
     database = await startTestDatabase();
-    application = await startTestApplication(database.url);
+    legacyApi = await startLegacyApiStub();
+    application = await startTestApplication(database.url, legacyApi.url);
   });
 
   beforeEach(async () => {
     await database.reset();
+    legacyApi.reset();
     application.clearLogs();
   });
 
   afterAll(async () => {
     await application?.close();
+    await legacyApi?.stop();
     await database?.stop();
   });
 
@@ -80,12 +88,12 @@ describe('candidates', () => {
           { id: 1, title: expect.any(String) as string },
           { id: 6, title: expect.any(String) as string },
         ],
-        legacySyncStatus: 'pending',
+        legacySyncStatus: 'synced',
         createdAt: expect.stringMatching(/^\d{4}-.+Z$/) as string,
       });
     });
 
-    it('stores the candidate, both links and a pending row', async () => {
+    it('stores the candidate, both links and a synchronisation row', async () => {
       // Arrange
       const body = buildCandidate();
 
@@ -95,8 +103,8 @@ describe('candidates', () => {
       // Assert
       expect(await storedRows()).toEqual(oneCandidate);
       expect(await database.client.legacySync.findFirst()).toMatchObject({
-        status: 'pending',
-        attempts: 0,
+        status: 'synced',
+        attempts: 1,
       });
     });
 
@@ -160,6 +168,7 @@ describe('candidates', () => {
         errors: [{ field }],
       });
       expect(await storedRows()).toEqual(noRows);
+      expect(legacyApi.requests).toEqual([]);
     });
 
     it('returns 400 for an empty list of job offers', async () => {
@@ -175,6 +184,7 @@ describe('candidates', () => {
         errors: [{ field: 'jobOfferIds' }],
       });
       expect(await storedRows()).toEqual(noRows);
+      expect(legacyApi.requests).toEqual([]);
     });
 
     it('names the job offers that do not exist and stores nothing', async () => {
@@ -196,6 +206,7 @@ describe('candidates', () => {
         ],
       });
       expect(await storedRows()).toEqual(noRows);
+      expect(legacyApi.requests).toEqual([]);
     });
 
     it.each([
@@ -303,6 +314,7 @@ describe('candidates', () => {
         message: 'A candidate with this email already exists',
       });
       expect(await storedRows()).toEqual(oneCandidate);
+      expect(legacyApi.requests).toHaveLength(1);
     });
 
     it('accepts only one of two simultaneous requests', async () => {
@@ -318,6 +330,7 @@ describe('candidates', () => {
       // Assert
       expect(responses.map(({ status }) => status).sort()).toEqual([201, 409]);
       expect(await storedRows()).toEqual(oneCandidate);
+      expect(legacyApi.requests).toHaveLength(1);
     });
   });
 
@@ -340,6 +353,7 @@ describe('candidates', () => {
       expect(await storedRows()).toEqual(noRows);
       expect(application.logs()).not.toContain('jan.kowalski');
       expect(application.logs()).not.toContain('Kowalski');
+      expect(legacyApi.requests).toEqual([]);
     });
   });
 

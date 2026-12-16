@@ -1,6 +1,7 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { CandidateSynchronizer } from '../legacy-sync/candidate-synchronizer.js';
 import {
   candidateRelations,
   toCandidateResponse,
@@ -13,9 +14,22 @@ const UNIQUE_VIOLATION = 'P2002';
 
 @Injectable()
 export class CandidatesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly synchronizer: CandidateSynchronizer,
+  ) {}
 
   async create(request: CreateCandidateRequest): Promise<CandidateResponse> {
+    const candidate = await this.store(request);
+    // The first attempt follows the commit and never changes the outcome of
+    // the request (FR-1.5, FR-1.6).
+    const legacySyncStatus = await this.synchronizer.synchronize(candidate);
+    return { ...candidate, legacySyncStatus };
+  }
+
+  private async store(
+    request: CreateCandidateRequest,
+  ): Promise<CandidateResponse> {
     const { jobOfferIds, consentDate, status, ...fields } = request;
 
     try {
