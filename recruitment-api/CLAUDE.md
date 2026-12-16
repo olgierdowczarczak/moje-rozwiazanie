@@ -6,17 +6,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This directory is `recruitment-api/`, one project inside a larger Git repository:
 
-| Path (from the Git root)                   | Role                                                                                        |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `recruitment-api/`                         | The new API (NestJS). All work happens here.                                                |
-| `new-recruitment-api/`                     | Original Express and SQLite starter code, kept as a reference for migrations and seed data. |
-| `legacy-api/`                              | The old system. **Never modify it.**                                                        |
-| `.github/workflows/recruitment-api-ci.yml` | CI: `npm ci`, `format:check`, `lint`, `test:unit`, `test:integration`.                      |
-| `docker-compose.yml`                       | Currently runs only the Legacy API (port 4040): `docker compose up -d`.                     |
+| Path (from the Git root)                   | Role                                                                                                    |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `recruitment-api/`                         | The new API (NestJS). All work happens here.                                                            |
+| `new-recruitment-api/`                     | Original Express and SQLite starter code, kept as a reference for migrations and seed data.             |
+| `legacy-api/`                              | The old system. **Never modify it.**                                                                    |
+| `.github/workflows/recruitment-api-ci.yml` | CI: `npm ci`, `format:check`, `lint`, `test:unit`, `test:integration`.                                  |
+| `docker-compose.yml`                       | Runs the new API (3000), PostgreSQL and the Legacy API (4040); needs `.env` copied from `.env.example`. |
 
 ## Project state and documents
 
-The application is being built in stages. The environment, CI and the application skeleton with startup-validated configuration (`.env.example`), the database layer (Prisma schema, migrations, seed data, `database/`), the common API elements (`common/`: API key guard, error format, validation pipe, logging; Swagger at `/docs`), candidate creation (`candidates/`, `POST /candidates`) and the synchronisation with the Legacy API (`legacy-sync/`: first attempt and both background jobs) are in place, and so is listing (`GET /candidates`); Docker support for the new API does not exist yet. Check `context/plan.md` for the current stage.
+The application is being built in stages. The environment, CI and the application skeleton with startup-validated configuration (`.env.example`), the database layer (Prisma schema, migrations, seed data, `database/`), the common API elements (`common/`: API key guard, error format, validation pipe, logging; Swagger at `/docs`), candidate creation (`candidates/`, `POST /candidates`) and the synchronisation with the Legacy API (`legacy-sync/`: first attempt and both background jobs) are in place, and so is listing (`GET /candidates`), and so is Docker support (`Dockerfile`, root `docker-compose.yml`). Check `context/plan.md` for the current stage.
 
 - `context/task.md`: the recruitment task.
 - `context/prd.md`: requirements (FR, NFR), acceptance criteria (AC) and the API contract. Items marked **[Z]** are assumptions; the validation rules of section 4, the 3 s timeout, the retry schedule, pagination limits and public Swagger are confirmed.
@@ -43,6 +43,13 @@ npx tsc                     # type check only, including tests
 npm test                    # unit and integration tests
 npm run test:unit           # src/**/*.spec.ts, no Docker
 npm run test:integration    # test/**/*.e2e-spec.ts, Testcontainers
+```
+
+The whole system, from the Git root:
+
+```bash
+cp .env.example .env
+docker compose up --build   # --build after a code change
 ```
 
 A single file or a single test:
