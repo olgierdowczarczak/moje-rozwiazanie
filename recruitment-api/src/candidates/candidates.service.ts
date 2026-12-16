@@ -5,9 +5,11 @@ import { CandidateSynchronizer } from '../legacy-sync/candidate-synchronizer.js'
 import {
   candidateRelations,
   toCandidateResponse,
+  type CandidateListResponse,
   type CandidateResponse,
 } from './candidate.response.js';
 import type { CreateCandidateRequest } from './create-candidate.request.js';
+import type { ListCandidatesQuery } from './list-candidates.query.js';
 
 // The only unique value of a new candidate that a client provides is the email.
 const UNIQUE_VIOLATION = 'P2002';
@@ -58,6 +60,34 @@ export class CandidatesService {
       }
       throw error;
     }
+  }
+
+  async list({
+    page,
+    limit,
+    jobOfferId,
+  }: ListCandidatesQuery): Promise<CandidateListResponse> {
+    const where: Prisma.CandidateWhereInput =
+      jobOfferId === undefined ? {} : { jobOffers: { some: { jobOfferId } } };
+    // One snapshot, so that the total matches the page. The relations are
+    // loaded for the whole page at once.
+    const [total, candidates] = await this.prisma.$transaction(
+      [
+        this.prisma.candidate.count({ where }),
+        this.prisma.candidate.findMany({
+          where,
+          include: candidateRelations,
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+      ],
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+    return {
+      data: candidates.map(toCandidateResponse),
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
   }
 
   async findMissingJobOfferIds(ids: number[]): Promise<number[]> {

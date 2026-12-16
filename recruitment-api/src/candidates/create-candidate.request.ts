@@ -20,7 +20,7 @@ import { CandidateStatus } from '../generated/prisma/enums.js';
 import { IsConsentDate } from './consent-date.js';
 
 // The largest value of a PostgreSQL integer column.
-const MAX_ID = 2_147_483_647;
+export const MAX_ID = 2_147_483_647;
 
 // Each field has one message, whichever of its rules fails.
 const firstName = {

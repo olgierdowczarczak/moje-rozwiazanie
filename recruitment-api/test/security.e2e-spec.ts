@@ -104,6 +104,20 @@ describe('security', () => {
       // Assert
       expect(response.status).toBe(401);
     });
+
+    it.each([
+      { name: 'without a key', headers: {} },
+      { name: 'with a wrong key', headers: { 'x-api-key': 'wrong-key' } },
+    ])('rejects listing candidates $name', async ({ headers }) => {
+      // Arrange
+      const call = request(application.server).get('/candidates').set(headers);
+
+      // Act
+      const response = await call;
+
+      // Assert
+      expect(response.status).toBe(401);
+    });
   });
 
   describe('documentation', () => {

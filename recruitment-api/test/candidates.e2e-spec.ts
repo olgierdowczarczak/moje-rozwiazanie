@@ -299,6 +299,242 @@ describe('candidates', () => {
     });
   });
 
+  describe('listing', () => {
+    const listCandidates = (query = '') =>
+      request(application.server)
+        .get(`/candidates${query}`)
+        .set('x-api-key', API_KEY);
+
+    // Inserts candidates directly, so that the creation time can be chosen.
+    const storeCandidates = async (
+      count: number,
+      {
+        jobOfferIds = [1],
+        createdAt = new Date('2026-01-15T10:00:00.000Z'),
+        prefix = 'candidate',
+      } = {},
+    ) => {
+      const stored = await database.client.candidate.createManyAndReturn({
+        data: Array.from({ length: count }, (_, index) => ({
+          firstName: 'Jan',
+          lastName: 'Kowalski',
+          email: `${prefix}-${index}@example.com`,
+          phone: '+48 123 456 789',
+          consentDate: new Date('2026-01-15'),
+          createdAt,
+        })),
+        select: { id: true },
+      });
+      const ids = stored.map(({ id }) => id);
+      await database.client.candidateJobOffer.createMany({
+        data: ids.flatMap((candidateId) =>
+          jobOfferIds.map((jobOfferId) => ({ candidateId, jobOfferId })),
+        ),
+      });
+      await database.client.legacySync.createMany({
+        data: ids.map((candidateId) => ({ candidateId })),
+      });
+      return ids;
+    };
+
+    const idsOf = (body: unknown) =>
+      (body as { data: { id: number }[] }).data.map(({ id }) => id);
+
+    it('returns an empty list when there are no candidates', async () => {
+      // Act
+      const response = await listCandidates();
+
+      // Assert
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({
+        data: [],
+        pagination: { page: 1, limit: 20, total: 0, totalPages: 0 },
+      });
+    });
+
+    it('returns each candidate as the creation response did', async () => {
+      // Arrange
+      const created = await addCandidate(
+        buildCandidate({ yearsOfExperience: 5, recruiterNotes: 'Notatka' }),
+      );
+
+      // Act
+      const response = await listCandidates();
+
+      // Assert
+      expect(response.body).toEqual({
+        data: [created.body],
+        pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+      });
+    });
+
+    it('orders by creation time and then by id, both descending', async () => {
+      // Arrange
+      const [newest] = await storeCandidates(1, {
+        createdAt: new Date('2026-03-01T00:00:00.000Z'),
+        prefix: 'newest',
+      });
+      const [first, second] = await storeCandidates(2, { prefix: 'same' });
+      const [oldest] = await storeCandidates(1, {
+        createdAt: new Date('2025-01-01T00:00:00.000Z'),
+        prefix: 'oldest',
+      });
+
+      // Act
+      const response = await listCandidates();
+
+      // Assert
+      expect(idsOf(response.body)).toEqual([newest, second, first, oldest]);
+    });
+
+    it('returns 20 candidates on a page by default', async () => {
+      // Arrange
+      await storeCandidates(21);
+
+      // Act
+      const response = await listCandidates();
+
+      // Assert
+      expect(idsOf(response.body)).toHaveLength(20);
+      expect(response.body).toMatchObject({
+        pagination: { page: 1, limit: 20, total: 21, totalPages: 2 },
+      });
+    });
+
+    it.each(['?page=3&limit=2', '?page=99999999999999999999&limit=100'])(
+      'returns an empty page out of range for %s',
+      async (query) => {
+        // Arrange
+        await storeCandidates(3);
+
+        // Act
+        const response = await listCandidates(query);
+
+        // Assert
+        expect(response.status).toBe(200);
+        expect(response.body).toMatchObject({
+          data: [],
+          pagination: { total: 3 },
+        });
+      },
+    );
+
+    it('returns only the candidates of the job offer', async () => {
+      // Arrange
+      const matching = await storeCandidates(2, {
+        jobOfferIds: [1, 6],
+        prefix: 'matching',
+      });
+      await storeCandidates(1, { jobOfferIds: [2], prefix: 'other' });
+
+      // Act
+      const response = await listCandidates('?jobOfferId=6');
+
+      // Assert
+      expect(idsOf(response.body)).toEqual([...matching].reverse());
+      expect(response.body).toMatchObject({ pagination: { total: 2 } });
+    });
+
+    it('lists a filtered candidate once with all job offers', async () => {
+      // Arrange
+      await storeCandidates(1, { jobOfferIds: [1, 6] });
+
+      // Act
+      const response = await listCandidates('?jobOfferId=1');
+
+      // Assert
+      expect(response.body).toMatchObject({
+        data: [{ jobOffers: [{ id: 1 }, { id: 6 }] }],
+        pagination: { total: 1 },
+      });
+      expect(idsOf(response.body)).toHaveLength(1);
+    });
+
+    it.each(['999', '99999999999999999999'])(
+      'returns an empty list for the unknown job offer %s',
+      async (jobOfferId) => {
+        // Arrange
+        await storeCandidates(1);
+
+        // Act
+        const response = await listCandidates(`?jobOfferId=${jobOfferId}`);
+
+        // Assert
+        expect(response.status).toBe(200);
+        expect(response.body).toMatchObject({
+          data: [],
+          pagination: { total: 0, totalPages: 0 },
+        });
+      },
+    );
+
+    it('returns each of 1000 candidates of one offer exactly once', async () => {
+      // Arrange
+      const stored = await storeCandidates(1000);
+      await storeCandidates(5, { jobOfferIds: [2], prefix: 'other' });
+      const pages = Array.from({ length: 10 }, (_, index) => index + 1);
+
+      // Act
+      const responses = await Promise.all(
+        pages.map((page) =>
+          listCandidates(`?jobOfferId=1&limit=100&page=${page}`),
+        ),
+      );
+
+      // Assert
+      expect(responses.flatMap(({ body }) => idsOf(body))).toEqual(
+        [...stored].reverse(),
+      );
+      expect(responses[0].body).toMatchObject({
+        pagination: { total: 1000, totalPages: 10 },
+      });
+    });
+
+    it('lists every invalid parameter', async () => {
+      // Act
+      const response = await listCandidates('?page=0&limit=101&jobOfferId=x');
+
+      // Assert
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({
+        message: 'Validation failed',
+        errors: [
+          { field: 'page' },
+          { field: 'limit' },
+          { field: 'jobOfferId' },
+        ],
+      });
+    });
+
+    it('ignores an unknown parameter', async () => {
+      // Act
+      const response = await listCandidates('?sort=email');
+
+      // Assert
+      expect(response.status).toBe(200);
+    });
+
+    it('describes the endpoint and its parameters', async () => {
+      // Act
+      const response = await request(application.server).get('/docs-json');
+
+      // Assert
+      const { paths } = response.body as {
+        paths: Record<
+          string,
+          { get: { parameters: { name: string }[]; responses: object } }
+        >;
+      };
+      const { parameters, responses } = paths['/candidates'].get;
+      expect(parameters.map(({ name }) => name)).toEqual([
+        'page',
+        'limit',
+        'jobOfferId',
+      ]);
+      expect(Object.keys(responses)).toEqual(['200', '400', '401', '500']);
+    });
+  });
+
   describe('unique email', () => {
     it('returns 409 for the same email in another letter case', async () => {
       // Arrange

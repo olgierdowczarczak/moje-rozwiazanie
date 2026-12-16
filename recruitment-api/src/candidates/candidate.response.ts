@@ -68,6 +68,28 @@ export class CandidateResponse {
   createdAt: string;
 }
 
+export class PaginationResponse {
+  @ApiProperty({ type: 'integer', example: 1 })
+  page: number;
+
+  @ApiProperty({ type: 'integer', example: 20 })
+  limit: number;
+
+  @ApiProperty({ type: 'integer', example: 1000 })
+  total: number;
+
+  @ApiProperty({ type: 'integer', example: 50 })
+  totalPages: number;
+}
+
+export class CandidateListResponse {
+  @ApiProperty({ type: [CandidateResponse] })
+  data: CandidateResponse[];
+
+  @ApiProperty({ type: PaginationResponse })
+  pagination: PaginationResponse;
+}
+
 export function toCandidateResponse(
   candidate: CandidateRecord,
 ): CandidateResponse {
