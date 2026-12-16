@@ -21,6 +21,7 @@ The application is being built in stages. The environment, CI and the applicatio
 - `context/task.md`: the recruitment task.
 - `context/prd.md`: requirements (FR, NFR), acceptance criteria (AC) and the API contract. Items marked **[A]** are assumptions; the validation rules of section 4, the 3 s timeout, the retry schedule, pagination limits and public Swagger are confirmed.
 - `context/stack.md`: chosen technologies, exact versions and the reasons for version constraints.
+- `context/lld.md`: low level design of the implemented application, with diagrams. Update it when the structure or a flow changes.
 - `context/plan.md`: stages in order, each with a "done when" condition and its own commit. Tick an item only after verifying it.
 
 Documents, code and commit messages are in English.
