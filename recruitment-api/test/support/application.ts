@@ -17,12 +17,11 @@ export interface TestApplication {
   close(): Promise<void>;
 }
 
-// No database is needed: the connection is opened by the first query.
-export async function startTestApplication(): Promise<TestApplication> {
-  vi.stubEnv(
-    'DATABASE_URL',
-    'postgresql://user:secret@localhost:5432/recruitment',
-  );
+// Tests that run no query need no database: the first query opens the connection.
+export async function startTestApplication(
+  databaseUrl = 'postgresql://user:secret@localhost:5432/recruitment',
+): Promise<TestApplication> {
+  vi.stubEnv('DATABASE_URL', databaseUrl);
   vi.stubEnv('API_KEY', API_KEY);
   vi.stubEnv('LEGACY_API_URL', 'http://localhost:4040');
   vi.stubEnv('LEGACY_API_KEY', LEGACY_API_KEY);
