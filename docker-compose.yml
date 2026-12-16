@@ -23,6 +23,7 @@ services:
       LEGACY_API_URL: http://legacy-api:4040
       LEGACY_API_KEY: ${LEGACY_API_KEY:-}
       LEGACY_RETRY_FAILED_CRON: ${LEGACY_RETRY_FAILED_CRON:-0 * * * *}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-100}
     # The Legacy API is not listed: the application works without it.
     depends_on:
       postgres:

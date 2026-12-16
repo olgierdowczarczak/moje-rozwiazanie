@@ -19,6 +19,8 @@ Files are named `{area}.e2e-spec.ts`, where `area` is a part of the application 
 | `database.e2e-spec.ts` | migrations, seed data, constraints |
 | `startup.e2e-spec.ts` | application start and configuration |
 | `candidates.e2e-spec.ts` | adding and listing candidates |
+| `rate-limit.e2e-spec.ts` | request limit per client address |
+| `health.e2e-spec.ts` | `GET /health` |
 | `legacy-sync.e2e-spec.ts` | synchronisation with the Legacy API and background jobs |
 
 Shared helpers are placed in `test/support/` and contain no tests.
