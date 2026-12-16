@@ -1,49 +1,49 @@
-# Zadanie rekrutacyjne: nowy system rekrutacyjny (moduł Candidate)
+# Recruitment task: new recruitment system (Candidate module)
 
-Źródło: `context/task.pdf`
+Source: `context/task.pdf`
 
-## 1. Kontekst
+## 1. Background
 
-Dotychczasowy proces rekrutacyjny opiera się na systemie napisanym 25 lat temu przez praktykantów. Działa on w archaicznej technologii, ma szczątkową dokumentację i często się zawiesza, dlatego dział rekrutacji potrzebuje nowego systemu.
+The current recruitment process relies on a system written 25 years ago by interns. It runs on archaic technology, has rudimentary documentation and often hangs, so the recruitment department needs a new system.
 
-Pracę należy rozpocząć od **modułu kandydatów**. Nowy system musi **tymczasowo zachować kompatybilność danych ze starym**, aż do jego całkowitego wyłączenia.
+Work should start with the **candidate module**. The new system must **temporarily keep data compatibility with the old one** until the old one is shut down completely.
 
-## 2. Moduł: Candidate (Kandydat)
+## 2. Module: Candidate
 
-Moduł ma umożliwić pracownikom działu rekrutacji **dodawanie** i **przeglądanie** kandydatów.
+The module should let employees of the recruitment department **add** and **browse** candidates.
 
-### Dane kandydata
+### Candidate data
 
-- Imię
-- Nazwisko
-- Adres e-mail (**musi być unikalny**)
-- Numer telefonu
-- Lata doświadczenia
-- Dodatkowe notatki rekrutera
-- Status rekrutacji: `nowy`, `w trakcie rozmów`, `zaakceptowany`, `odrzucony`
-- Data wyrażenia zgody na udział w rekrutacji
+- First name
+- Last name
+- Email address (**must be unique**)
+- Phone number
+- Years of experience
+- Additional recruiter notes
+- Recruitment status: `new`, `in interviews`, `accepted`, `rejected`
+- Date of consent to take part in the recruitment
 
-### Wymagania projektowe
+### Project requirements
 
-1. **Dodawanie kandydata**
-   - Przy tworzeniu kandydata w nowym API wymagane jest automatyczne powiązanie go z jedną lub wieloma ofertami pracy. Kandydat musi mieć przypisaną **minimum jedną ofertę** (docelowo może ich mieć wiele) oraz zawierać wszystkie wymagane dane.
-   - Tworząc nowego kandydata, należy **równocześnie utworzyć go w starym systemie** (Legacy API).
-2. **Przeglądanie kandydatów**
-   - Na jedno stanowisko może przypadać nawet 1000 kandydatów. Wymaganiem biznesowym jest **paginacja**.
-3. **Testy** powinny pokrywać scenariusz dodawania kandydata.
-4. W projekcie użyto frameworka **Express.js**, ale można użyć innej biblioteki lub narzędzia.
-5. Kod początkowy jest na GitHubie: <https://github.com/masterborn/masterborn-backend-recruitment-task>. Należy go sklonować i udostępnić rozwiązanie we własnym repozytorium.
+1. **Adding a candidate**
+   - A candidate created in the new API must be automatically linked to one or more job offers. The candidate must have **at least one job offer** assigned (eventually there can be many) and contain all required data.
+   - When a new candidate is created, the candidate must be **created in the old system at the same time** (Legacy API).
+2. **Browsing candidates**
+   - There can be as many as 1000 candidates for one position. **Pagination** is a business requirement.
+3. **Tests** should cover the scenario of adding a candidate.
+4. The project uses the **Express.js** framework, but another library or tool may be used.
+5. The starter code is on GitHub: <https://github.com/masterborn/masterborn-backend-recruitment-task>. It should be cloned, and the solution shared in the author's own repository.
 
 ### Nice to have
 
-1. Konteneryzacja nowej aplikacji za pomocą **Dockera** (w przyszłości nowe API ma być wdrożone do chmury).
+1. Containerisation of the new application with **Docker** (the new API is to be deployed to the cloud in the future).
 
-## 3. Pojęcia
+## 3. Terms
 
-| Pojęcie | Znaczenie |
+| Term | Meaning |
 |---|---|
-| Nowe API | Projekt z nową aplikacją, która ma zawierać funkcjonalności z treści zadania. |
-| Legacy API | Projekt ze starą wersją aplikacji. **Nie należy go modyfikować.** Trzeba jedynie zachować z nim kompatybilność przy tworzeniu kandydata. Dokumentacja znajduje się w README w podkatalogu projektu. |
-| Oferta pracy | Model danych reprezentujący ogłoszenia o pracę, w tabeli `JobOffer` w bazie danych nowego API. |
+| New API | The project with the new application, which should contain the functionality described in the task. |
+| Legacy API | The project with the old version of the application. **It must not be modified.** It is only necessary to keep compatibility with it when a candidate is created. Its documentation is in the README in the project subdirectory. |
+| Job offer | The data model representing job advertisements, in the `JobOffer` table of the new API database. |
 
-> Uwaga: w PDF-ie numery przypisów (2) i (3) są zamienione (w treści (2) stoi przy ofertach pracy, a w objaśnieniach przy Legacy API). Powyżej pojęcia przypisano według ich znaczenia.
+> Note: the footnote numbers (2) and (3) are swapped in the PDF (in the text, (2) stands next to job offers, and in the explanations next to Legacy API). The terms above are assigned according to their meaning.

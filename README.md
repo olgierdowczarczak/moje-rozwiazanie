@@ -8,7 +8,7 @@ A new API for the candidate module of a recruitment system: adding candidates an
 | `legacy-api/` | The old system, unchanged |
 | `new-recruitment-api/` | Starter code of the task (Express, SQLite), not used |
 
-Requirements, technology choices and the implementation plan are in `recruitment-api/context/` (in Polish).
+Requirements, technology choices and the implementation plan are in `recruitment-api/context/`.
 
 ## Running with Docker
 
