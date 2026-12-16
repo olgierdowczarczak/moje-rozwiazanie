@@ -21,4 +21,6 @@ Run in the `recruitment-api/` directory, in exactly this order:
 - After formatting, stage the files modified by the formatter.
 - If a script is missing from `package.json`, report it and add it before committing. Do not skip the step.
 
-The commit message follows the `commits-follow-conventional-format` skill.
+For the commit that completes a plan stage, `stages-verify-against-context` performs these checks, with format and lint running in parallel. They are not repeated if no file has changed since.
+
+Run `commits-review-security-and-structure` before committing. The commit message follows the `commits-follow-conventional-format` skill.
