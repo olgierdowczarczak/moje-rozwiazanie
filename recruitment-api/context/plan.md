@@ -158,12 +158,12 @@ Stan synchronizacji jest w osobnej tabeli, aby po wyłączeniu Legacy API dało 
 
 ## Etap 8. Docker
 
-- [ ] Napisać wieloetapowy `Dockerfile` i `.dockerignore`. Obraz końcowy musi zawierać narzędzie Prisma do uruchamiania migracji.
-- [ ] Uruchamiać `prisma migrate deploy` przed startem aplikacji (NFR-3).
-- [ ] Rozszerzyć główny `docker-compose.yml` o `recruitment-api` i PostgreSQL ze sprawdzaniem gotowości. Konfiguracja Legacy API zostaje bez zmian.
-- [ ] Podłączyć trwały wolumen. Obraz PostgreSQL 18 wymaga ścieżki `/var/lib/postgresql`, innej niż w starszych wersjach.
-- [ ] Umieścić `.env.example` obok `docker-compose.yml`, aby kroki z AC-17 działały z katalogu głównego.
-- [ ] Sprawdzić ręcznie start od zera, zachowanie danych po restarcie i dodanie kandydata przy zatrzymanym Legacy API.
+- [x] Napisać wieloetapowy `Dockerfile` i `.dockerignore`. Obraz końcowy musi zawierać narzędzie Prisma do uruchamiania migracji.
+- [x] Uruchamiać `prisma migrate deploy` przed startem aplikacji (NFR-3).
+- [x] Rozszerzyć główny `docker-compose.yml` o `recruitment-api` i PostgreSQL ze sprawdzaniem gotowości. Konfiguracja Legacy API zostaje bez zmian.
+- [x] Podłączyć trwały wolumen. Obraz PostgreSQL 18 wymaga ścieżki `/var/lib/postgresql`, innej niż w starszych wersjach.
+- [x] Umieścić `.env.example` obok `docker-compose.yml`, aby kroki z AC-17 działały z katalogu głównego.
+- [x] Sprawdzić ręcznie start od zera, zachowanie danych po restarcie i dodanie kandydata przy zatrzymanym Legacy API.
 
 **Gotowe, gdy:** po `docker compose up` kandydat dodany przez `/docs` ma stan `synced`, od razu albo po szybkim ponowieniu.
 

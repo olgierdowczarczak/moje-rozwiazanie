@@ -6,3 +6,43 @@ services:
     restart: always
     ports:
       - "4040:4040"
+
+  recruitment-api:
+    build:
+      context: ./recruitment-api
+    container_name: recruitment-api
+    restart: always
+    # Runs an init process, so that stop signals end the application.
+    init: true
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgresql://recruitment:${POSTGRES_PASSWORD:-}@postgres:5432/recruitment
+      API_KEY: ${API_KEY:-}
+      LEGACY_API_URL: http://legacy-api:4040
+      LEGACY_API_KEY: ${LEGACY_API_KEY:-}
+      LEGACY_RETRY_FAILED_CRON: ${LEGACY_RETRY_FAILED_CRON:-0 * * * *}
+    # The Legacy API is not listed: the application works without it.
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: recruitment
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      POSTGRES_DB: recruitment
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      # TCP, because the temporary server of the first start listens on a socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "recruitment", "-d", "recruitment"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres-data:
