@@ -22,7 +22,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'integration',
-          include: ['test/**/*.int-spec.ts'],
+          include: ['test/**/*.e2e-spec.ts'],
           testTimeout: 30_000,
           hookTimeout: 180_000,
         },
