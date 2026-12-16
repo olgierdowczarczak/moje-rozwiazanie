@@ -16,7 +16,7 @@ This directory is `recruitment-api/`, one project inside a larger Git repository
 
 ## Project state and documents
 
-The application is being built in stages. The environment, CI and the application skeleton with startup-validated configuration (`.env.example`), the database layer (Prisma schema, migrations, seed data, `database/`), the common API elements (`common/`: API key guard, error format, validation pipe, logging; Swagger at `/docs`), candidate creation (`candidates/`, `POST /candidates`) and the synchronisation with the Legacy API (`legacy-sync/`: first attempt and both background jobs) are in place; `GET /candidates` does not exist yet, so most of the structure described below is the target. Check `context/plan.md` for the current stage.
+The application is being built in stages. The environment, CI and the application skeleton with startup-validated configuration (`.env.example`), the database layer (Prisma schema, migrations, seed data, `database/`), the common API elements (`common/`: API key guard, error format, validation pipe, logging; Swagger at `/docs`), candidate creation (`candidates/`, `POST /candidates`) and the synchronisation with the Legacy API (`legacy-sync/`: first attempt and both background jobs) are in place, and so is listing (`GET /candidates`); Docker support for the new API does not exist yet. Check `context/plan.md` for the current stage.
 
 - `context/task.md`: the recruitment task.
 - `context/prd.md`: requirements (FR, NFR), acceptance criteria (AC) and the API contract. Items marked **[Z]** are assumptions; the validation rules of section 4, the 3 s timeout, the retry schedule, pagination limits and public Swagger are confirmed.

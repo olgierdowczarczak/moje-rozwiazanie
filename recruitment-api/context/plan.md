@@ -148,11 +148,11 @@ Stan synchronizacji jest w osobnej tabeli, aby po wyłączeniu Legacy API dało 
 
 ## Etap 7. Przeglądanie kandydatów
 
-- [ ] Dodać `GET /candidates` z `page`, `limit` i `jobOfferId`, kolejnością z FR-3.1 i danymi stronicowania.
-- [ ] Pobierać oferty całej strony razem, bez osobnego zapytania na kandydata.
-- [ ] Opisać endpoint w Swaggerze.
-- [ ] Napisać testy AC-14 i AC-15 oraz przypadki z FR-3.4 i FR-3.5.
-- [ ] Zmierzyć czas odpowiedzi przy 1000 kandydatów jednej oferty.
+- [x] Dodać `GET /candidates` z `page`, `limit` i `jobOfferId`, kolejnością z FR-3.1 i danymi stronicowania.
+- [x] Pobierać oferty całej strony razem, bez osobnego zapytania na kandydata.
+- [x] Opisać endpoint w Swaggerze.
+- [x] Napisać testy AC-14 i AC-15 oraz przypadki z FR-3.4 i FR-3.5.
+- [x] Zmierzyć czas odpowiedzi przy 1000 kandydatów jednej oferty.
 
 **Gotowe, gdy:** testy przechodzą, a 95% odpowiedzi mieści się w 300 ms (NFR-1).
 
